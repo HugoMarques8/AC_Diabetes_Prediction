@@ -182,6 +182,19 @@ The cut-offs are the 60th and 85th percentiles. Every other feature has no direc
 
 How we use the generator: we draw conclusions from the data first, then use the generator to check our feature-selection and causality findings, and we cite it in the report.
 
+### EDA summary (draft for report §3.1)
+
+1. 15,000 synthetic patients, 17 features (9 numeric, 5 nominal, 3 ordinal); values are not clinically realistic, so results describe this dataset only.
+2. Classes 60 / 25 / 15 % (4 : 1); "always Low" gets 60 % accuracy but macro-F1 0.25, so models are ranked by macro-F1 and macro ROC-AUC.
+3. The signal sits in fasting blood sugar (ε² 0.54) and HbA1c (0.52); age, BMI and waist are medium (0.07–0.09); family history is the only clearly linked categorical feature (V 0.16).
+4. BMI–waist (r 0.94) and blood sugar–HbA1c (0.91) are near duplicates; activity is a BMI proxy and city only encodes stress and income (dropped).
+5. Blood sugar and HbA1c are right-skewed (log transform to test); outliers are kept; generation artefacts (clipping, rounding, a blood-sugar gap at 120).
+6. Missing: alcohol 25 % (MAR on gender and age), smoking and income 3 % (MCAR); not linked to risk; most-frequent imputation.
+7. No leakage; a two-split tree on blood sugar reaches macro-F1 0.69, and the Bayes-optimal ceiling is 0.747 (AUC 0.917), so models will differ by a few points.
+8. These conclusions match the generator script on 11 of 13 aspects (one partly, one missed: waist +5 cm for men).
+
+Candidate report figures: `eda_effect_sizes.png`, `eda_numeric_by_class.png`, `eda_correlation.png`, `eda_missingness.png` (optionally `eda_tree_depth.png`).
+
 ---
 
 ## Decisions log
@@ -201,8 +214,11 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | No resampling (SMOTE or undersampling); try `class_weight="balanced"` instead | The imbalance is moderate (4 : 1), and resampling is not part of the course methods |
 | Keep the numeric outliers (no clipping or removal) | They are plausible tail values, and the most extreme patients are all High risk, so the tails carry information |
 | `log` of fasting blood sugar (and HbA1c) is a candidate transform, tested in Phase 3/4 | It removes most of the skew (FBS skew 0.85 → −0.03), which helps the Gaussian classifiers (LDA, Bayes) |
-| *Missing-value strategy* | *final in 1.9.* Recommended by 1.7: mode imputation (`SimpleImputer(strategy="most_frequent")`) inside the pipeline for smoking, alcohol and income, with no missing indicators; feature selection is expected to drop alcohol and smoking. Alcohol gaps depend on gender and age (MAR); smoking and income gaps look random (MCAR); no gap is linked to risk; dropping rows would lose 30 % of the data |
-| *Categorical encoding* | *to decide in 1.9.* Options from 1.4: one-hot nominal features (k or k−1 columns), integer codes for ordinal ones. City: one-hot (42 columns in total) vs grouped (26) vs dropped (24); 1.5 found only a negligible association with risk (Cramér's V = 0.042), and 1.6 showed it is at noise level once stress or blood sugar is held fixed. City only encodes stress and income, so **dropping it is recommended**. Rare levels (gender Other 1 %, Vegan/Pescatarian, 10 small cities): keep, merge into "Other", or rely on `reg_param` for the Bayes classifier |
+| Missing values: most-frequent imputation (`SimpleImputer`) inside the pipeline, no missing flags | 1.7: alcohol gaps depend on gender and age (MAR), smoking and income gaps are random (MCAR); no gap is linked to risk; dropping rows would lose 30 % of the data. Matches the generator |
+| Ordinal features (activity, alcohol, income): integer codes in their natural order. Nominal features (gender, diet, smoking, family history): one-hot with *k − 1* columns | Keeps the order in one column; one-hot avoids a fake order, and dropping one level avoids collinear columns that make the LDA and Bayes covariance matrices singular |
+| Drop `city` | No signal of its own (Cramér's V vs risk at noise level once stress or blood sugar is held fixed); it only encodes stress and income (1.6), as the generator confirms; it would cost 17 columns. Final encoding: **20 model columns** |
+| Keep rare levels (gender Other 1 %, Vegan, Pescatarian) | Merging hides real levels; if the Bayes classifier is unstable, use its `reg_param` |
+| Scaling: `StandardScaler` inside the pipeline | Minimum Distance, kNN and SVM depend on distances; harmless for trees |
 | Redundant pairs to handle in the Phase 3 correlation filter: BMI–waist (r = 0.94) and fasting blood sugar–HbA1c (r = 0.91). Keep the stronger member of each pair (BMI, blood sugar) unless the experiments say otherwise | Each member is ~85 % predictable from the others (VIF 6–8). Duplicates make the covariance matrices of LDA and the Bayes classifier poorly conditioned |
 | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
 
@@ -211,7 +227,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Phase | Status |
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
-| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features, 1.4 categorical features, 1.5 features vs target, 1.6 feature relations, 1.7 missing data, 1.8 shortcut check and ceiling done |
+| 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ⬜ |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
@@ -252,6 +268,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.6: feature-relation cells (Pearson/Spearman heatmaps, key-pair scatter plots, VIF, Cramér's V matrix, proxy checks with noise reference); figures `eda_correlation.png`, `eda_key_pairs.png`, `eda_cramers_v.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.7: missing-data cells (patterns, missing rate by group with tests, informativeness within age/gender, handling options); figure `eda_missingness.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.8: sanity-check cells (minimal pipeline, shallow trees with rules, depth sweep, Bayes-optimal oracle re-written from the generator's formula); figures `eda_shallow_tree.png`, `eda_tree_depth.png` | |
+| Claude (Anthropic), in Claude Code | Phase 1.9: comparison of the EDA findings with the generator script, final preprocessing decisions, Phase 1 conclusions and draft of report §3.1 | |
 
 ## References
 

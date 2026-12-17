@@ -52,7 +52,7 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 - [X] Univariate distributions: histograms for numeric features, counts for categorical ones, and **boxplots/violins per class**.
 - [X] Normality checks (Q-Q plots, Shapiro or K-S). They justify the non-parametric Kruskal-Wallis test and qualify the Gaussian assumption of the Bayes classifier.
 - [X] Correlation matrix (Pearson and Spearman) as a heatmap.
-- [ ] **Leakage and shortcut check:** the data is synthetic, so the label may be a simple rule over a few features (for example glucose or BMI thresholds). Fit a shallow decision tree. If it scores close to 100 %, read its rules. This is a key finding for the report.
+- [X] **Leakage and shortcut check:** the data is synthetic, so the label may be a simple rule over a few features (for example glucose or BMI thresholds). Fit a shallow decision tree. If it scores close to 100 %, read its rules. This is a key finding for the report.
 - [ ] Preprocessing decisions: categorical encoding (one-hot or ordinal), outlier handling, and scaling (z-score, **fitted on training data only**).
 
 ## Phase 2 — Data partitioning (§3.2)

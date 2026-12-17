@@ -211,7 +211,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Phase | Status |
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
-| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features, 1.4 categorical features, 1.5 features vs target, 1.6 feature relations, 1.7 missing data done |
+| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features, 1.4 categorical features, 1.5 features vs target, 1.6 feature relations, 1.7 missing data, 1.8 shortcut check and ceiling done |
 | 2 · Data partitioning | ⬜ |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
@@ -251,6 +251,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.5: feature-vs-target cells (per-class boxplots and medians, Kruskal-Wallis with ε², stacked class mix, χ² with Cramér's V, combined ranking); figures `eda_numeric_by_class.png`, `eda_categorical_by_class.png`, `eda_effect_sizes.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.6: feature-relation cells (Pearson/Spearman heatmaps, key-pair scatter plots, VIF, Cramér's V matrix, proxy checks with noise reference); figures `eda_correlation.png`, `eda_key_pairs.png`, `eda_cramers_v.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.7: missing-data cells (patterns, missing rate by group with tests, informativeness within age/gender, handling options); figure `eda_missingness.png` | |
+| Claude (Anthropic), in Claude Code | Phase 1.8: sanity-check cells (minimal pipeline, shallow trees with rules, depth sweep, Bayes-optimal oracle re-written from the generator's formula); figures `eda_shallow_tree.png`, `eda_tree_depth.png` | |
 
 ## References
 

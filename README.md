@@ -261,6 +261,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Feature selection works on the 20 model columns (each one-hot column ranked on its own), and every selector is an sklearn step re-fitted inside each training fold | Simple and fits the pipeline; fitting selectors on all the development rows would let validation rows choose the features (selection bias) |
 | Per-feature ROC-AUC is one-vs-rest per class, folded to max(AUC, 1 − AUC), then averaged | A feature with high values for low risk separates the classes just as well; without folding it would look useless |
 | Linear SVM uses one-vs-one (`SVC`, linear kernel), not one-vs-rest (`LinearSVC`) | One-vs-rest cannot separate the middle class (Moderate recall 38 %); one-vs-one: macro-F1 +0.050, p < 0.001 (4.4) |
+| Preferred model: Decision Tree on LDA-2 (depth 3); Bayes (QDA) on LDA-2 when probability rankings matter. All nine tuned pipelines go to the single hold-out evaluation in Phase 5 | 4.6: seven classifiers tie on macro-F1 (within 0.005, p ≥ 0.06) at the oracle ceiling; among tied models the simplest is preferred; QDA has the best ROC-AUC (0.916) |
 
 ## Progress
 
@@ -270,18 +271,28 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
-| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN, 4.4 SVMs, 4.5 tree models done |
+| 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
 
 ## Results
 
-*To fill in: best pipeline for each classifier, with mean ± std of the macro F1 and ROC-AUC on the test set.*
+Tuned pipelines (Phase 4), scored on the 50 development splits as mean ± std. Ties use the corrected paired t-test against the best model, with the 0.01 / p ≥ 0.05 rule. The hold-out test columns are filled in Phase 5.
 
-| Classifier | Features | Macro F1 | ROC-AUC | Notes |
-|---|---|---|---|---|
-| | | | | |
+| Classifier | Features | Key hyperparameters | CV macro-F1 | CV ROC-AUC | Test macro-F1 | Test ROC-AUC | Notes |
+|---|---|---|---|---|---|---|---|
+| Decision Tree | LDA-2 | depth 3, Gini | **0.746 ± 0.010** | 0.909 ± 0.004 | | | preferred model: simplest of the tied, thresholds on LD1 |
+| AdaBoost (SAMME) | LDA-2 | trees of depth 2, learning rate 0.5, 50 rounds | 0.746 ± 0.010 | 0.906 ± 0.005 | | | tie; on LDA-2 equal to its first tree |
+| Bayes (QDA) | LDA-2 | class-share priors, reg_param 0.001 | 0.745 ± 0.009 | **0.916 ± 0.004** | | | tie; best ROC-AUC |
+| Random Forest | all 20 | 300 trees, no depth limit, max_features 0.5, leaf ≥ 5, balanced | 0.744 ± 0.009 | 0.912 ± 0.005 | | | tie; highest sensitivity (0.747) |
+| Linear SVM (one-vs-one) | LDA-2 | C 10 | 0.744 ± 0.009 | 0.889 ± 0.008 | | | tie on F1; lower AUC |
+| RBF SVM | LDA-2 | C 10, γ 0.001 | 0.743 ± 0.009 | 0.900 ± 0.004 | | | tie on F1; lower AUC |
+| kNN | LDA-2 | 81 neighbours, Manhattan, uniform | 0.741 ± 0.010 | 0.915 ± 0.004 | | | tie |
+| Fisher LDA | all 20 | equal priors, Ledoit-Wolf shrinkage | 0.731 ± 0.009 | 0.907 ± 0.004 | | | significantly worse F1 (−0.015, p = 0.003) |
+| Minimum Distance | KW top-8 | Mahalanobis | 0.729 ± 0.008 | 0.908 ± 0.004 | | | significantly worse F1 (−0.017, p < 0.001) |
+
+Reference: the Bayes-optimal oracle (generator formula, 1.8) gives about 0.747 macro-F1 and 0.917 ROC-AUC.
 
 ---
 
@@ -324,6 +335,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 4.3: kNN tuning (neighbours, weights, metric), duplicate check behind the distance-weighting result, figures `clf_knn_neighbors.png`, `clf_knn_validation.png`; plain-number labels on log axes | |
 | Claude (Anthropic), in Claude Code | Phase 4.4: linear and RBF SVM tuning (C, γ, class weights), one-vs-rest vs one-vs-one comparison with per-class recall, check beyond the edge of the γ grid, figures `clf_linsvm_*.png`, `clf_rbfsvm_*.png` | |
 | Claude (Anthropic), in Claude Code | Phase 4.5: Decision Tree, Random Forest and AdaBoost tuning, round-by-round AdaBoost check, tree plot, impurity and permutation importances, depth edge check, figures `clf_tree_*.png`, `clf_forest_*.png`, `clf_adaboost_*.png`; `none_at` option in `plot_param_curve` | |
+| Claude (Anthropic), in Claude Code | Phase 4.6: comparison of the nine tuned classifiers (table, corrected tests against the best, tie verdicts), figure `clf_comparison.png`, README Results table and preferred-model decision | |
 
 ## References
 

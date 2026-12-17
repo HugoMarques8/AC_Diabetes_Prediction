@@ -57,7 +57,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── src/
 │   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
-│   ├── evaluate.py           metrics (compute_metrics, specificity) and protocol: repeated_cv() 5x10, summarise(), evaluate_holdout(), save_results()
+│   ├── evaluate.py           metrics (compute_metrics, specificity) and protocol: repeated_cv() 5x10, summarise(), corrected_paired_ttest(), evaluate_holdout(), save_results()
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
@@ -155,7 +155,7 @@ The script works from any directory. Kaggle credentials are not needed, because 
 
 ### 2. Run the analysis
 
-Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb`.
+Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb` (figure `split_cv_spread.png`).
 
 *To be completed as more notebooks are written.*
 
@@ -235,6 +235,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Scaling: `StandardScaler` inside the pipeline | Minimum Distance, kNN and SVM depend on distances; harmless for trees |
 | Redundant pairs to handle in the Phase 3 correlation filter: BMI–waist (r = 0.94) and fasting blood sugar–HbA1c (r = 0.91). Keep the stronger member of each pair (BMI, blood sugar) unless the experiments say otherwise | Each member is ~85 % predictable from the others (VIF 6–8). Duplicates make the covariance matrices of LDA and the Bayes classifier poorly conditioned |
 | Hold-out test set: stratified 20 % (3,000 rows), `SEED`, saved in `data/splits/holdout.csv` and used only once, in Phase 5. Development set: the other 80 %, evaluated by stratified 5-fold CV repeated 10 times (50 splits) | One fixed test set gives an unbiased final estimate; repeated CV gives mean ± std and median [IQR] for comparing models without touching the test set. Checked in 2.1: same class mix, missing rates and feature distributions in both parts |
+| Compare models with the Nadeau–Bengio corrected paired t-test on the same 50 CV splits (macro-F1, ROC-AUC); a difference below ~0.01 macro-F1 or with p ≥ 0.05 is a tie, and between tied models the simpler one is preferred | 2.4: one model's macro-F1 varies by ±0.012 across splits, and the smallest significant difference is 0.009–0.013; a plain t-test over overlapping folds is far too optimistic (t ≈ 7–9 instead of 2–2.5) |
 
 ## Progress
 
@@ -242,7 +243,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
-| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split, 2.2 preprocessing pipeline, 2.3 evaluation functions done |
+| 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
@@ -286,6 +287,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 2.1: `src/split.py` (fixed stratified hold-out split), split constants in `src/config.py`, `02_partitioning.ipynb` with checks that the two parts are alike | |
 | Claude (Anthropic), in Claude Code | Phase 2.2: `src/preprocess.py` (preprocessing pipeline from the EDA decisions), nominal levels / log features in `src/config.py`, notebook checks (columns, leakage, rare levels, log option) | |
 | Claude (Anthropic), in Claude Code | Phase 2.3: evaluation protocol in `src/evaluate.py` (`repeated_cv`, `summarise`, `class_scores`, `evaluate_holdout`, `save_results`) and notebook checks (reference models, by-hand split, reproducibility, decision-function models) | |
+| Claude (Anthropic), in Claude Code | Phase 2.4: `corrected_paired_ttest` in `src/evaluate.py`, CV-variance analysis of three trees with figure `split_cv_spread.png`, model-comparison rules, Phase 2 conclusions | |
 
 ## References
 
@@ -293,3 +295,4 @@ The assignment requires disclosing any use of generative AI in **both the report
 2. World Health Organization, "WHO Global Diabetes Compact", 2024. https://www.who.int/initiatives/the-who-global-diabetes-compact
 3. mansiaggarwal88, "Diabetes Risk Prediction" (Kaggle dataset). https://www.kaggle.com/datasets/mansiaggarwal88/diabetes-risk-prediction
 4. F. Pedregosa et al., "Scikit-learn: Machine Learning in Python", *JMLR* 12, pp. 2825–2830, 2011.
+5. C. Nadeau and Y. Bengio, "Inference for the Generalization Error", *Machine Learning* 52(3), pp. 239–281, 2003.

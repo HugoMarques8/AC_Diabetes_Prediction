@@ -9,7 +9,9 @@ same way:
   set (50 splits), returning the metrics of every split;
 - ``summarise``: mean ± std and median [IQR] over those splits;
 - ``evaluate_holdout``: fit on the whole development set and score the
-  hold-out test set, **once, in Phase 5 only**.
+  hold-out test set, **once, in Phase 5 only**;
+- ``corrected_paired_ttest``: is one model really better than another on the
+  same CV splits?
 
 Usage:
     from src.evaluate import compute_metrics, repeated_cv, summarise
@@ -34,6 +36,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from scipy import stats
 from sklearn.model_selection import RepeatedStratifiedKFold
 
 from .config import CLASS_ORDER, CV_FOLDS, CV_REPEATS, RESULTS_DIR, SEED
@@ -298,6 +301,49 @@ def summarise(results: pd.DataFrame, metrics: list = METRICS, decimals: int = 3)
     out["median [IQR]"] = [f"{f.format(m)} [{f.format(a)}–{f.format(b)}]"
                            for m, a, b in zip(out["median"], out["q1"], out["q3"])]
     return out
+
+
+def corrected_paired_ttest(scores_a, scores_b, n_splits: int = CV_FOLDS) -> dict:
+    """Compare two models scored on the same repeated-CV splits (Nadeau–Bengio corrected t-test).
+
+    Parameters
+    ----------
+    scores_a, scores_b : array-like of shape (n_splits * n_repeats,)
+        One metric (for example macro-F1) of models A and B, split by split,
+        in the same split order (both from ``repeated_cv`` with the same seed).
+    n_splits : int, default CV_FOLDS (5)
+        Folds per repeat; sets the test/train size ratio 1 / (n_splits - 1).
+
+    Returns
+    -------
+    dict
+        ``mean_diff`` (A - B), ``std_diff`` (std of the per-split differences),
+        ``t``, ``p_value`` (two-sided), and ``min_detectable`` (the smallest
+        mean difference that would reach p < 0.05 with this ``std_diff``).
+
+    Notes
+    -----
+    - A plain paired t-test over the 50 splits is far too optimistic: the
+      training folds overlap, so the 50 differences are correlated. Nadeau
+      and Bengio (2003) correct the variance of the mean difference from
+      ``var / J`` to ``var * (1 / J + n_test / n_train)``, with J the number
+      of splits; for 5-fold CV ``n_test / n_train = 1 / 4``. The t statistic
+      keeps J - 1 degrees of freedom.
+    - Pairing (differences split by split) removes the variation caused by
+      which rows fall in each split, which is shared by both models.
+    """
+    d = np.asarray(scores_a, dtype=float) - np.asarray(scores_b, dtype=float)
+    J = len(d)
+    ratio = 1 / (n_splits - 1)                       # n_test / n_train
+    se = np.sqrt((1 / J + ratio) * d.var(ddof=1))
+    if se > 0:
+        t = d.mean() / se
+        p = 2 * stats.t.sf(abs(t), df=J - 1)
+    else:                                            # identical differences on every split
+        t = 0.0 if d.mean() == 0 else np.inf * np.sign(d.mean())
+        p = 1.0 if d.mean() == 0 else 0.0
+    return {"mean_diff": d.mean(), "std_diff": d.std(ddof=1), "t": t, "p_value": p,
+            "min_detectable": stats.t.ppf(0.975, df=J - 1) * se}
 
 
 def evaluate_holdout(pipeline, X_dev: pd.DataFrame, y_dev, X_test: pd.DataFrame, y_test,

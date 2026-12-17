@@ -61,7 +61,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
-│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK selector (fitted inside each fold)
+│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter (fitted inside each fold)
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
 │   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
@@ -79,7 +79,7 @@ Planned shared modules in `src/`:
 | `data.py` | (exists) loading |
 | `split.py` | (exists) the hold-out test split |
 | `preprocess.py` | (exists) the preprocessing pipeline |
-| `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector; later the correlation filter |
+| `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
 | `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
 
@@ -235,7 +235,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Drop `city` | No signal of its own (Cramér's V vs risk at noise level once stress or blood sugar is held fixed); it only encodes stress and income (1.6), as the generator confirms; it would cost 17 columns. Final encoding: **20 model columns** |
 | Keep rare levels (gender Other 1 %, Vegan, Pescatarian) | Merging hides real levels; if the Bayes classifier is unstable, use its `reg_param` |
 | Scaling: `StandardScaler` inside the pipeline | Minimum Distance, kNN and SVM depend on distances; harmless for trees |
-| Redundant pairs to handle in the Phase 3 correlation filter: BMI–waist (r = 0.94) and fasting blood sugar–HbA1c (r = 0.91). Keep the stronger member of each pair (BMI, blood sugar) unless the experiments say otherwise | Each member is ~85 % predictable from the others (VIF 6–8). Duplicates make the covariance matrices of LDA and the Bayes classifier poorly conditioned |
+| Correlation filter (\|r\| > 0.9, keep the better-ranked column) is **not** used by default; it is kept only as one feature set in the Phase 3 grid. Waist can be dropped at no cost; HbA1c must stay | 3.2: the filter drops HbA1c and waist; it improves covariance conditioning tenfold but costs LDA and QDA about 0.02 macro-F1 (p < 0.001). Dropping waist alone changes nothing; dropping HbA1c alone causes the whole loss, because its part not shared with blood sugar carries label information (it enters the generator's score directly) |
 | Hold-out test set: stratified 20 % (3,000 rows), `SEED`, saved in `data/splits/holdout.csv` and used only once, in Phase 5. Development set: the other 80 %, evaluated by stratified 5-fold CV repeated 10 times (50 splits) | One fixed test set gives an unbiased final estimate; repeated CV gives mean ± std and median [IQR] for comparing models without touching the test set. Checked in 2.1: same class mix, missing rates and feature distributions in both parts |
 | Compare models with the Nadeau–Bengio corrected paired t-test on the same 50 CV splits (macro-F1, ROC-AUC); a difference below ~0.01 macro-F1 or with p ≥ 0.05 is a tie, and between tied models the simpler one is preferred | 2.4: one model's macro-F1 varies by ±0.012 across splits, and the smallest significant difference is 0.009–0.013; a plain t-test over overlapping folds is far too optimistic (t ≈ 7–9 instead of 2–2.5) |
 | Feature selection works on the 20 model columns (each one-hot column ranked on its own), and every selector is an sklearn step re-fitted inside each training fold | Simple and fits the pipeline; fitting selectors on all the development rows would let validation rows choose the features (selection bias) |
@@ -248,7 +248,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
-| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking done |
+| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking, 3.2 correlation filter done |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
@@ -293,6 +293,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 2.3: evaluation protocol in `src/evaluate.py` (`repeated_cv`, `summarise`, `class_scores`, `evaluate_holdout`, `save_results`) and notebook checks (reference models, by-hand split, reproducibility, decision-function models) | |
 | Claude (Anthropic), in Claude Code | Phase 2.4: `corrected_paired_ttest` in `src/evaluate.py`, CV-variance analysis of three trees with figure `split_cv_spread.png`, model-comparison rules, Phase 2 conclusions | |
 | Claude (Anthropic), in Claude Code | Phase 3.1: `src/features.py` (Kruskal-Wallis and AUC scores, `SelectTopK`), pandas output through `make_model_pipeline`, `03_features.ipynb` with rankings, stability over folds and figure `feat_ranking.png` | |
+| Claude (Anthropic), in Claude Code | Phase 3.2: `CorrelationFilter` in `src/features.py`, notebook checks (pairs, thresholds, fold stability, covariance conditioning, LDA/QDA with and without the filter, drop-one-column test) | |
 
 ## References
 

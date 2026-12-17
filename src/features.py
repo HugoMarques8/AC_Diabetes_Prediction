@@ -177,3 +177,91 @@ class SelectTopK(SelectorMixin, BaseEstimator):
         mask = np.zeros(self.n_features_in_, dtype=bool)
         mask[self._keep] = True
         return mask
+
+
+class CorrelationFilter(SelectorMixin, BaseEstimator):
+    """Drop one column of every highly correlated pair, keeping the better-ranked one.
+
+    Parameters
+    ----------
+    threshold : float, default 0.9
+        Pairs with an absolute Pearson correlation above this value are
+        treated as redundant.
+    method : {"kw", "auc"}, default "kw"
+        The ranking score that decides which column of a pair is kept.
+
+    Attributes
+    ----------
+    scores_ : pd.Series
+        Ranking score of each input column, in input order.
+    dropped_ : dict
+        For each dropped column, the kept column it was too correlated with
+        and their correlation, for example ``{"waist_circumference_cm":
+        ("bmi", 0.94)}``.
+    selected_ : list of str
+        Names of the kept columns, in input order.
+
+    Notes
+    -----
+    Greedy rule: columns are visited from best to worst score, and a column
+    is kept only if its |r| with every column already kept is at most
+    ``threshold``. For isolated pairs this is exactly "keep the better one of
+    each pair". Fitted inside a pipeline, both the correlations and the
+    scores come from the training fold only.
+    """
+
+    def __init__(self, threshold: float = 0.9, method: str = "kw"):
+        self.threshold = threshold
+        self.method = method
+
+    def fit(self, X, y):
+        """Find the redundant columns of X.
+
+        Parameters
+        ----------
+        X : pd.DataFrame or np.ndarray
+            Training columns.
+        y : array-like
+            Training labels (used for the ranking score).
+
+        Returns
+        -------
+        CorrelationFilter
+            The fitted filter (self).
+
+        Raises
+        ------
+        ValueError
+            If ``method`` is not "kw" or "auc".
+        """
+        X = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X).add_prefix("x")
+        if self.method == "kw":
+            scores = kruskal_scores(X, y)["H"]
+        elif self.method == "auc":
+            scores = auc_scores(X, y)["auc"]
+        else:
+            raise ValueError(f"method must be 'kw' or 'auc', not {self.method!r}")
+        self.scores_ = scores.reindex(X.columns)
+        corr = X.corr().abs()
+        kept, self.dropped_ = [], {}
+        for col in self.scores_.sort_values(ascending=False, kind="stable").index:
+            partner = next((k for k in kept if corr.loc[col, k] > self.threshold), None)
+            if partner is None:
+                kept.append(col)
+            else:
+                self.dropped_[col] = (partner, float(corr.loc[col, partner]))
+        self._mask = np.asarray([c in kept for c in X.columns])
+        self.selected_ = [c for c in X.columns if c in kept]
+        self.n_features_in_ = X.shape[1]
+        self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        return self
+
+    def _get_support_mask(self) -> np.ndarray:
+        """Boolean mask of the kept columns, in input order (used by SelectorMixin).
+
+        Returns
+        -------
+        np.ndarray of bool, shape (n_features_in_,)
+            True for the columns kept by ``fit``.
+        """
+        return self._mask

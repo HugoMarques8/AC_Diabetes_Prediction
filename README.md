@@ -58,7 +58,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
 │   ├── evaluate.py           metrics (compute_metrics, specificity) and protocol: repeated_cv() 5x10, summarise(), corrected_paired_ttest(), evaluate_holdout(), save_results()
-│   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
+│   ├── plotting.py           plot style, class colours, categorical colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
 │   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter (fitted inside each fold)
@@ -67,7 +67,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
 │   ├── 02_partitioning.ipynb Phase 2: hold-out split, preprocessing pipeline, evaluation framework
 │   └── 03_features.ipynb     Phase 3: feature ranking, selection and reduction
-├── results/                  CSV logs of experiment runs
+├── results/                  per-split CV scores of every experiment (p3_*.csv: Phase 3 grid, 330 configurations)
 ├── figures/                  figures for the report
 └── report/                   LaTeX report (LNCS)
 ```
@@ -250,7 +250,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
-| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking, 3.2 correlation filter, 3.3 PCA, 3.4 LDA reduction done |
+| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking, 3.2 correlation filter, 3.3 PCA, 3.4 LDA reduction, 3.5 experiment grid done |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
@@ -298,6 +298,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 3.2: `CorrelationFilter` in `src/features.py`, notebook checks (pairs, thresholds, fold stability, covariance conditioning, LDA/QDA with and without the filter, drop-one-column test) | |
 | Claude (Anthropic), in Claude Code | Phase 3.3: PCA cells in `03_features.ipynb` (explained variance, k by 95 % and Kaiser, loadings, class separation per component, LDA on PCA-k), figure `feat_pca_variance.png` | |
 | Claude (Anthropic), in Claude Code | Phase 3.4: LDA-reduction cells in `03_features.ipynb` (separation per direction, structure correlations, 2-D projection, kNN and QDA on LDA-2), figure `feat_lda_projection.png` | |
+| Claude (Anthropic), in Claude Code | Phase 3.5: experiment grid in `03_features.ipynb` (330 configurations: 5 fast classifiers × KW/AUC/PCA × k = 1–20, correlation filter, LDA-2; 4 slow classifiers × 5 feature sets), cached results in `results/p3_*.csv`, `CATEGORICAL_COLORS` in `src/plotting.py`, figure `feat_perf_vs_k.png` | |
 
 ## References
 

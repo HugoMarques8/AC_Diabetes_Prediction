@@ -69,7 +69,7 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 - [X] **Correlation filter:** for each pair with |r| > ~0.9, keep the feature with the better KW/AUC score.
 - [X] **PCA:** scree plot and cumulative explained variance, then choose k (for example 95 % variance, or the Kaiser criterion).
 - [X] **LDA as reduction:** at most C−1 = 2 components. Plot the 2-D projection coloured by class, which makes a good report figure.
-- [ ] Experiment grid: {all features, KW top-k, AUC top-k, correlation-filtered, PCA-k, LDA-2} × classifiers. Plot **performance against number of features k**.
+- [X] Experiment grid: {all features, KW top-k, AUC top-k, correlation-filtered, PCA-k, LDA-2} × classifiers. Plot **performance against number of features k**.
 
 ## Phase 4 — Classification (§3.4): only the classifiers taught in the course
 

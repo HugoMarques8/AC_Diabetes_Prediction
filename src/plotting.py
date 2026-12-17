@@ -34,6 +34,13 @@ CLASS_COLORS = dict(zip(CLASS_ORDER, ["#84b9f3", "#257de0", "#0f4a96"]))
 # Default colour for a single series (histograms, bars) that is not split by class.
 SERIES_COLOR = "#257de0"
 
+# Categorical colours for unordered series (methods, classifiers), in this FIXED
+# order: take slots from the first, never skip or cycle. Slot 1 equals
+# SERIES_COLOR. This order passes colour-blind and contrast checks for adjacent
+# series; for scatter plots or small multiples, use at most the first three.
+CATEGORICAL_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600",
+                      "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+
 # Ink and chart chrome.
 INK = "#191919"            # titles, values
 INK_SECONDARY = "#666666"  # axis labels, ticks, legend

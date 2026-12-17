@@ -1,0 +1,19 @@
+feature_set,k,clf_params,metric,mean_f1,std_f1,rank
+all,,"{""metric"": ""euclidean""}",euclidean,0.70007204797881,0.0069461187604226895,18
+all,,"{""metric"": ""mahalanobis""}",mahalanobis,0.7284785657369653,0.0042998056192401,8
+kw,2.0,"{""metric"": ""euclidean""}",euclidean,0.7135620369472948,0.005342105511377813,14
+kw,3.0,"{""metric"": ""euclidean""}",euclidean,0.728724995902462,0.004815446174771916,6
+kw,4.0,"{""metric"": ""euclidean""}",euclidean,0.7285845592084862,0.003860791898953905,7
+kw,5.0,"{""metric"": ""euclidean""}",euclidean,0.7197944551905172,0.00425740979823998,12
+kw,6.0,"{""metric"": ""euclidean""}",euclidean,0.7121907331003035,0.004436213109942112,15
+kw,7.0,"{""metric"": ""euclidean""}",euclidean,0.708649367342921,0.006726141066820618,16
+kw,8.0,"{""metric"": ""euclidean""}",euclidean,0.7044673739192918,0.01105637032446069,17
+kw,2.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7149907103705777,0.00630759738240281,13
+kw,3.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7278502866026376,0.0061369157609597914,11
+kw,4.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7321351408012708,0.004717460097645914,2
+kw,5.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7316710479493778,0.004777794318204227,4
+kw,6.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7320585746379805,0.004771987322431434,3
+kw,7.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7311311322837941,0.0042098614756249896,5
+kw,8.0,"{""metric"": ""mahalanobis""}",mahalanobis,0.7326938814101002,0.004424494082779121,1
+lda2,,"{""metric"": ""euclidean""}",euclidean,0.7284785657369653,0.0042998056192401,8
+lda2,,"{""metric"": ""mahalanobis""}",mahalanobis,0.7284785657369653,0.0042998056192401,8

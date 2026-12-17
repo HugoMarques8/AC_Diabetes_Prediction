@@ -62,12 +62,15 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
 │   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter (fitted inside each fold)
+│   ├── classifiers.py        MinimumDistanceClassifier (Euclidean / Mahalanobis, written by hand)
+│   ├── tuning.py             tune() (grid search over hyperparameters and feature set, then 50-split CV), nested_cv()
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
 │   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
 │   ├── 02_partitioning.ipynb Phase 2: hold-out split, preprocessing pipeline, evaluation framework
-│   └── 03_features.ipynb     Phase 3: feature ranking, selection and reduction
-├── results/                  per-split CV scores of every experiment (p3_*.csv: Phase 3 grid, 330 configurations)
+│   ├── 03_features.ipynb     Phase 3: feature ranking, selection and reduction
+│   └── 04_classification.ipynb Phase 4: tuning and comparison of the 9 classifiers
+├── results/                  per-split CV scores of every experiment (p3_*.csv: Phase 3 grid; p4_*.csv: Phase 4 searches, tuned models, nested checks)
 ├── figures/                  figures for the report
 └── report/                   LaTeX report (LNCS)
 ```
@@ -80,7 +83,8 @@ Planned shared modules in `src/`:
 | `split.py` | (exists) the hold-out test split |
 | `preprocess.py` | (exists) the preprocessing pipeline |
 | `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter |
-| `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
+| `classifiers.py` | (exists) hand-written Minimum Distance (Euclidean and Mahalanobis) |
+| `tuning.py` | (exists) tuning over hyperparameters and feature sets; nested-CV check |
 | `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
 
 Update the tree above as files are added.
@@ -157,7 +161,7 @@ The script works from any directory. Kaggle credentials are not needed, because 
 
 ### 2. Run the analysis
 
-Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb` (figure `split_cv_spread.png`), then `03_features.ipynb` (figures `feat_*.png`).
+Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb` (figure `split_cv_spread.png`), then `03_features.ipynb` (figures `feat_*.png`), then `04_classification.ipynb` (figures `clf_*.png`).
 
 *To be completed as more notebooks are written.*
 
@@ -250,6 +254,8 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | PCA runs on the 20 scaled columns, re-fitted in each training fold; k is compared by the 95 %-variance rule (k = 17) and Kaiser (k = 8), and over the full range in 3.5 | 3.3: the variance is spread out (PC1 16.5 %), only PC1–PC3 separate the classes, and LDA on PCA-8 is not measurably worse than on all 20 columns (−0.003, p = 0.53) |
 | LDA reduction to 2 components (C − 1) is a candidate feature set for every classifier in Phase 4, re-fitted in each training fold | 3.4: LD1 carries 98.7 % of the class separation and matches the generator's risk score; on LDA-2, kNN (k = 15) improves from 0.640 to 0.728 macro-F1 and QDA from 0.711 to 0.745 (both p < 0.001) |
 | Phase 4 tunes every classifier on three feature sets: all 20 columns, Kruskal-Wallis top-k (k tuned, 2–8) and LDA-2. ROC-AUC top-k, PCA-k and the correlation filter are not carried forward | 3.5/3.6: for every classifier the best set (within the 0.01 tie threshold) is one of these three; AUC top-k selects the same columns as KW; PCA is never better than KW top-k; the correlation filter is always worse than all 20 columns |
+| Tuning protocol (option A): one `GridSearchCV` (stratified 5-fold, seed SEED + 1, macro-F1) over hyperparameters and feature set on the development set, then the best configuration is scored on the 50 standard splits; fully nested CV is run on fast classifiers to measure the optimism | Nested CV for every classifier would cost about 50 times more; the hold-out test (Phase 5) gives the final unbiased estimate. 4.1: for Minimum Distance the optimism is +0.0001 macro-F1 (p = 0.96) |
+| Minimum Distance scores for ROC-AUC are softmax(−d²/2) per patient, not −d² | −d² contains a per-patient term that is equal for all classes and scrambles the ranking (AUC 0.735 instead of 0.908); the softmax is the class posterior of Gaussian classes with equal priors, and predictions do not change |
 | Hold-out test set: stratified 20 % (3,000 rows), `SEED`, saved in `data/splits/holdout.csv` and used only once, in Phase 5. Development set: the other 80 %, evaluated by stratified 5-fold CV repeated 10 times (50 splits) | One fixed test set gives an unbiased final estimate; repeated CV gives mean ± std and median [IQR] for comparing models without touching the test set. Checked in 2.1: same class mix, missing rates and feature distributions in both parts |
 | Compare models with the Nadeau–Bengio corrected paired t-test on the same 50 CV splits (macro-F1, ROC-AUC); a difference below ~0.01 macro-F1 or with p ≥ 0.05 is a tie, and between tied models the simpler one is preferred | 2.4: one model's macro-F1 varies by ±0.012 across splits, and the smallest significant difference is 0.009–0.013; a plain t-test over overlapping folds is far too optimistic (t ≈ 7–9 instead of 2–2.5) |
 | Feature selection works on the 20 model columns (each one-hot column ranked on its own), and every selector is an sklearn step re-fitted inside each training fold | Simple and fits the pipeline; fitting selectors on all the development rows would let validation rows choose the features (selection bias) |
@@ -263,7 +269,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
-| 4 · Classification | ⬜ |
+| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance done |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
@@ -312,6 +318,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 3.4: LDA-reduction cells in `03_features.ipynb` (separation per direction, structure correlations, 2-D projection, kNN and QDA on LDA-2), figure `feat_lda_projection.png` | |
 | Claude (Anthropic), in Claude Code | Phase 3.5: experiment grid in `03_features.ipynb` (330 configurations: 5 fast classifiers × KW/AUC/PCA × k = 1–20, correlation filter, LDA-2; 4 slow classifiers × 5 feature sets), cached results in `results/p3_*.csv`, `CATEGORICAL_COLORS` in `src/plotting.py`, figure `feat_perf_vs_k.png` | |
 | Claude (Anthropic), in Claude Code | Phase 3.6: shortlist of feature sets per classifier, check against the generator's features, Phase 3 conclusions and draft of report §3.3 | |
+| Claude (Anthropic), in Claude Code | Phase 4.1: `src/classifiers.py` (Minimum Distance, Euclidean and Mahalanobis), `src/tuning.py` (`tune`, `nested_cv`), `04_classification.ipynb` with equivalence checks, tuning, validation curve `clf_mindist_validation.png` and nested-CV check | |
 
 ## References
 

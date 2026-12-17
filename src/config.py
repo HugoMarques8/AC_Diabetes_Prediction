@@ -1,0 +1,58 @@
+"""Project-wide constants: random seed, paths, target and feature groups.
+
+Every notebook and script takes these values from here, so a change made here
+applies everywhere.
+
+GenAI disclosure: this module was written with the help of Claude (Anthropic).
+"""
+
+from pathlib import Path
+
+# --- Reproducibility ---------------------------------------------------------
+# Use this for every `random_state` and every numpy Generator.
+SEED = 42
+
+# --- Paths -------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parent.parent
+RAW_DIR = ROOT / "data" / "raw"
+RAW_CSV = RAW_DIR / "diabetes_risk.csv"
+FIGURES_DIR = ROOT / "figures"
+RESULTS_DIR = ROOT / "results"
+
+# --- Target ------------------------------------------------------------------
+TARGET = "diabetes_risk"
+CLASS_ORDER = ["Low", "Moderate", "High"]  # ordered: Low < Moderate < High
+
+# --- Features ----------------------------------------------------------------
+DROP = ["patient_id"]  # an identifier with no predictive meaning
+
+NUMERIC = [
+    "age",
+    "bmi",
+    "hours_sleep_per_night",
+    "stress_level",  # integer scale 1-10, treated as numeric
+    "fasting_blood_sugar",
+    "hba1c_level",
+    "blood_pressure_systolic",
+    "blood_pressure_diastolic",
+    "waist_circumference_cm",
+]
+
+# Categorical features with no natural order. Their levels are sorted alphabetically.
+NOMINAL = [
+    "gender",
+    "city",
+    "family_history_diabetes",
+    "diet_type",
+    "smoking_status",
+]
+
+# Categorical features with a natural order, each listed lowest to highest.
+ORDINAL = {
+    "physical_activity_level": ["Sedentary", "Moderate", "Active"],
+    "alcohol_consumption": ["Never", "Occasional", "Regular"],
+    "income_bracket": ["Low", "Middle", "High"],
+}
+
+CATEGORICAL = NOMINAL + list(ORDINAL)
+FEATURES = NUMERIC + CATEGORICAL  # the 17 features

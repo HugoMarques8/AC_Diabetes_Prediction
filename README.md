@@ -54,8 +54,12 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── data/
 │   └── raw/                  Kaggle download (diabetes_risk.csv, generate_dataset.py)
 ├── src/
+│   ├── config.py             SEED, paths, target and class order, feature groups (numeric/nominal/ordinal)
+│   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
+│   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.pdf
 │   └── download_data_set.py  downloads the dataset if it is not there yet
-├── notebooks/                EDA and experiments (planned: 01_eda, 02_features, 03_classification, 04_error_analysis)
+├── notebooks/
+│   └── 01_eda.ipynb          Phase 1: exploratory data analysis (planned next: 02_features, 03_classification, 04_error_analysis)
 ├── results/                  CSV logs of experiment runs
 ├── figures/                  figures for the report
 └── report/                   LaTeX report (LNCS)
@@ -65,12 +69,20 @@ Planned shared modules in `src/`:
 
 | File | Contents |
 |---|---|
-| `data.py` | loading, cleaning, encoding and splitting |
+| `data.py` | (exists) loading; later also splitting and the preprocessing pipeline |
 | `features.py` | Kruskal-Wallis, ROC-AUC and correlation ranking, PCA, LDA |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
 | `evaluate.py` | metrics (including specificity) and repeated runs |
 
 Update the tree above as files are added.
+
+### Code conventions
+
+- **Every function has a NumPy-style docstring** with a summary of what it does, then **Parameters** (inputs), **Returns** (outputs), **Raises** (errors, if any) and **Notes** (assumptions, pitfalls, reasons). This also applies to functions defined in notebooks.
+- **Every notebook code cell starts with a header comment**: *What it does*, *Inputs*, *Outputs* (the variables created, figures saved and results printed) and *Notes*. Inline comments explain each block, and a short markdown cell above each code cell gives the context.
+- Every file starts with a docstring that includes a GenAI disclosure line.
+- All constants (seed, paths, feature lists) come from `src/config.py`. Never hard-code them in a notebook.
+- Randomness always uses `SEED` (`random_state=SEED`, `np.random.default_rng(SEED)`).
 
 ---
 
@@ -181,6 +193,9 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 2026-12-13 | "Bayes classifier" = Gaussian with a full covariance matrix per class (`QuadraticDiscriminantAnalysis`) | The brief excludes Naive Bayes |
 | 2026-12-13 | Stratified splits and macro-averaged metrics | The classes are imbalanced (60/25/15) |
 | 2026-12-13 | All preprocessing goes inside an sklearn `Pipeline`, fitted on training folds only | Prevents data leakage |
+| 2026-12-13 | Feature types: 9 numeric, 5 nominal (gender, city, family history, diet, smoking), 3 ordinal (activity, alcohol, income) | `stress_level` (1–10) is treated as numeric. Smoking (Never/Former/Current) is treated as nominal, since it has no clear order. Defined in `src/config.py` |
+| 2026-12-13 | One global `SEED = 42` in `src/config.py` | Reproducible splits and models |
+| 2026-12-13 | Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PDF at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; vector figures stay sharp in LaTeX |
 | | *Missing-value strategy* | *to decide in the EDA* |
 | | *Categorical encoding* | *to decide in the EDA* |
 | | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
@@ -220,6 +235,8 @@ The assignment requires disclosing any use of generative AI in **both the report
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Generated `requirements.txt` from the local environment | |
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Wrote the environment setup instructions in this README | |
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Checked the Phase 0 setup and suggested detailed Phase 1 (EDA) steps | |
+| 2026-12-13 | Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
+| 2026-12-13 | Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
 
 ## References
 

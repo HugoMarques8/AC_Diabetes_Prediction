@@ -57,7 +57,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── config.py             SEED, paths, target and class order, feature groups (numeric/nominal/ordinal)
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
 │   ├── evaluate.py           metrics: per-class specificity, compute_metrics() (macro sensitivity/specificity/precision/F1, OvR ROC-AUC)
-│   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.pdf
+│   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
 │   └── 01_eda.ipynb          Phase 1: exploratory data analysis (planned next: 02_features, 03_classification, 04_error_analysis)
@@ -196,9 +196,11 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | All preprocessing goes inside an sklearn `Pipeline`, fitted on training folds only | Prevents data leakage |
 | Feature types: 9 numeric, 5 nominal (gender, city, family history, diet, smoking), 3 ordinal (activity, alcohol, income) | `stress_level` (1–10) is treated as numeric. Smoking (Never/Former/Current) is treated as nominal, since it has no clear order. Defined in `src/config.py` |
 | One global `SEED = 42` in `src/config.py` | Reproducible splits and models |
-| Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PDF at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; vector figures stay sharp in LaTeX |
+| Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PNG (300 dpi) at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; drawing figures at their final size keeps the text the same size as the report body |
 | Rank models by **macro-F1 and macro ROC-AUC**, not accuracy | Always predicting "Low" already gets 60 % accuracy (macro-F1 0.25, AUC 0.50) |
 | No resampling (SMOTE or undersampling); try `class_weight="balanced"` instead | The imbalance is moderate (4 : 1), and resampling is not part of the course methods |
+| Keep the numeric outliers (no clipping or removal) | They are plausible tail values, and the most extreme patients are all High risk, so the tails carry information |
+| `log` of fasting blood sugar (and HbA1c) is a candidate transform, tested in Phase 3/4 | It removes most of the skew (FBS skew 0.85 → −0.03), which helps the Gaussian classifiers (LDA, Bayes) |
 | *Missing-value strategy* | *to decide in the EDA* |
 | *Categorical encoding* | *to decide in the EDA* |
 | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
@@ -208,7 +210,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Phase | Status |
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
-| 1 · Exploratory data analysis | ⬜ |
+| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features done |
 | 2 · Data partitioning | ⬜ |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
@@ -241,8 +243,9 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
 | Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
 | Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
-| Claude (Anthropic), in Claude Code | Phase 1.1: notebook cells for structure, duplicates, missing values, clinical plausibility and rounding artefacts; figures `eda_missing.pdf` and `eda_rounding.pdf` | |
-| Claude (Anthropic), in Claude Code | Phase 1.2: `src/evaluate.py` (specificity, macro metrics), target analysis cells, baselines, figure `eda_class_balance.pdf` | |
+| Claude (Anthropic), in Claude Code | Phase 1.1: notebook cells for structure, duplicates, missing values, clinical plausibility and rounding artefacts; figures `eda_missing.png` and `eda_rounding.png` | |
+| Claude (Anthropic), in Claude Code | Phase 1.2: `src/evaluate.py` (specificity, macro metrics), target analysis cells, baselines, figure `eda_class_balance.png` | |
+| Claude (Anthropic), in Claude Code | Phase 1.3: numeric-feature cells (distributions, outliers, normality, log check, ties, edge artefacts); figures `eda_numeric_hist/box/qq.png`; figures switched from PDF to PNG | |
 
 ## References
 

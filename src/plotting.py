@@ -5,7 +5,7 @@ Usage:
     set_style()
     fig, ax = plt.subplots(figsize=(FULL_WIDTH, 2.5))
     ...
-    savefig(fig, "eda_class_balance")   # writes figures/eda_class_balance.pdf
+    savefig(fig, "eda_class_balance")   # writes figures/eda_class_balance.png
 
 GenAI disclosure: this module was written with the help of Claude (Anthropic).
 """
@@ -72,8 +72,8 @@ def set_style() -> None:
       10 pt body text, so create figures at their final size.
     - The default colour cycle has a single colour (``SERIES_COLOR``). Colour by
       class on purpose with ``CLASS_COLORS``.
-    - ``pdf.fonttype = 42`` embeds the fonts as TrueType, so the PDFs show and
-      print correctly in the LaTeX report.
+    - ``savefig.dpi = 300`` gives print-quality PNGs. ``pdf.fonttype = 42`` only
+      matters if a figure is ever exported to PDF (the fonts are then embedded).
     """
     mpl.rcParams.update({
         # sizes for printing at LNCS scale
@@ -104,14 +104,14 @@ def set_style() -> None:
         "lines.linewidth": 1.5,
         "patch.linewidth": 0.5,
         "axes.prop_cycle": mpl.cycler(color=[SERIES_COLOR]),
-        # embed the fonts as TrueType so the PDFs work well in LaTeX
+        # embed fonts as TrueType if a figure is ever exported to PDF/PS
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
     })
 
 
 def savefig(fig: plt.Figure, name: str) -> Path:
-    """Save a figure as a vector PDF in ``figures/`` for the LaTeX report.
+    """Save a figure as a PNG image in ``figures/`` for the report.
 
     Parameters
     ----------
@@ -125,22 +125,23 @@ def savefig(fig: plt.Figure, name: str) -> Path:
     Returns
     -------
     pathlib.Path
-        The full path of the saved file, ``figures/<name>.pdf``.
+        The full path of the saved file, ``figures/<name>.png``.
 
     Notes
     -----
     - The function creates ``figures/`` if it does not exist, and **overwrites**
       any file with the same name, so re-running a notebook refreshes its figures.
-    - The PDF is saved without a creation date, so the same figure always gives
-      the same bytes. Otherwise every re-run would show as a git change.
-    - ``bbox_inches="tight"`` trims empty margins. The saved file can therefore be
-      slightly smaller than ``figsize``.
-    - PDF is a vector format: it stays sharp at any zoom level and the text is
-      selectable. Use ``\\includegraphics{../figures/<name>.pdf}`` in LaTeX.
+    - Resolution: 300 dpi (``savefig.dpi`` in ``set_style``). That is print
+      quality at the figure's final size, so in LaTeX include it at its natural
+      width: ``\\includegraphics[width=\\textwidth]{../figures/<name>.png}``
+      for a ``FULL_WIDTH`` figure.
+    - Only the "Software" tag is written to the PNG metadata, with no date, so
+      the same figure always gives the same bytes. Re-running a notebook then
+      only shows as a git change when the figure itself changes.
+    - ``bbox_inches="tight"`` trims empty margins. The saved image can therefore
+      be slightly smaller than ``figsize``.
     """
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    path = FIGURES_DIR / f"{name}.pdf"
-    # No creation date in the PDF metadata, so re-running a notebook gives an
-    # identical file and git only shows a change when the figure itself changes.
-    fig.savefig(path, bbox_inches="tight", metadata={"CreationDate": None})
+    path = FIGURES_DIR / f"{name}.png"
+    fig.savefig(path, bbox_inches="tight", facecolor="white")   # white background, not transparent
     return path

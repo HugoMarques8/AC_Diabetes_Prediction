@@ -56,6 +56,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── src/
 │   ├── config.py             SEED, paths, target and class order, feature groups (numeric/nominal/ordinal)
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
+│   ├── evaluate.py           metrics: per-class specificity, compute_metrics() (macro sensitivity/specificity/precision/F1, OvR ROC-AUC)
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.pdf
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
@@ -72,7 +73,7 @@ Planned shared modules in `src/`:
 | `data.py` | (exists) loading; later also splitting and the preprocessing pipeline |
 | `features.py` | Kruskal-Wallis, ROC-AUC and correlation ranking, PCA, LDA |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
-| `evaluate.py` | metrics (including specificity) and repeated runs |
+| `evaluate.py` | (exists) metrics, including specificity; later also repeated runs |
 
 Update the tree above as files are added.
 
@@ -196,6 +197,8 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Feature types: 9 numeric, 5 nominal (gender, city, family history, diet, smoking), 3 ordinal (activity, alcohol, income) | `stress_level` (1–10) is treated as numeric. Smoking (Never/Former/Current) is treated as nominal, since it has no clear order. Defined in `src/config.py` |
 | One global `SEED = 42` in `src/config.py` | Reproducible splits and models |
 | Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PDF at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; vector figures stay sharp in LaTeX |
+| Rank models by **macro-F1 and macro ROC-AUC**, not accuracy | Always predicting "Low" already gets 60 % accuracy (macro-F1 0.25, AUC 0.50) |
+| No resampling (SMOTE or undersampling); try `class_weight="balanced"` instead | The imbalance is moderate (4 : 1), and resampling is not part of the course methods |
 | *Missing-value strategy* | *to decide in the EDA* |
 | *Categorical encoding* | *to decide in the EDA* |
 | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
@@ -239,6 +242,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
 | Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
 | Claude (Anthropic), in Claude Code | Phase 1.1: notebook cells for structure, duplicates, missing values, clinical plausibility and rounding artefacts; figures `eda_missing.pdf` and `eda_rounding.pdf` | |
+| Claude (Anthropic), in Claude Code | Phase 1.2: `src/evaluate.py` (specificity, macro metrics), target analysis cells, baselines, figure `eda_class_balance.pdf` | |
 
 ## References
 

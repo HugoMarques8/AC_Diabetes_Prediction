@@ -131,6 +131,8 @@ def savefig(fig: plt.Figure, name: str) -> Path:
     -----
     - The function creates ``figures/`` if it does not exist, and **overwrites**
       any file with the same name, so re-running a notebook refreshes its figures.
+    - The PDF is saved without a creation date, so the same figure always gives
+      the same bytes. Otherwise every re-run would show as a git change.
     - ``bbox_inches="tight"`` trims empty margins. The saved file can therefore be
       slightly smaller than ``figsize``.
     - PDF is a vector format: it stays sharp at any zoom level and the text is
@@ -138,5 +140,7 @@ def savefig(fig: plt.Figure, name: str) -> Path:
     """
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     path = FIGURES_DIR / f"{name}.pdf"
-    fig.savefig(path, bbox_inches="tight")
+    # No creation date in the PDF metadata, so re-running a notebook gives an
+    # identical file and git only shows a change when the figure itself changes.
+    fig.savefig(path, bbox_inches="tight", metadata={"CreationDate": None})
     return path

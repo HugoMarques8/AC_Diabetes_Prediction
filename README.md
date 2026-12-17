@@ -229,6 +229,17 @@ Candidate report figures: `eda_effect_sizes.png`, `eda_numeric_by_class.png`, `e
 
 Candidate report figures: `feat_perf_vs_k.png`, `feat_lda_projection.png`, `feat_ranking.png` (optionally `feat_pca_variance.png`).
 
+### Performance summary (draft for report §3.5)
+
+1. Seven of nine tuned pipelines tie at macro-F1 ≈ 0.74–0.75 (ROC-AUC 0.89–0.92) in CV and on the test set; Fisher LDA and Minimum Distance are about 0.015 lower (significant in both). All test values lie within CV mean ± 2 std.
+2. Final model: Decision Tree on LDA-2 (depth 3), test macro-F1 0.743 [0.726–0.763], ROC-AUC 0.906; two cut points on one risk score (about FBS 172 / HbA1c 7.0 % and FBS 207 / HbA1c 7.7 %). Bayes (QDA) on LDA-2 when a risk ranking is needed (test ROC-AUC 0.913).
+3. Moderate is the hard class (F1 ≈ 0.60, ROC-AUC 0.77–0.85); errors are only between neighbouring classes (4 of 3,000 test patients confused between Low and High); models differ mainly in where they put the boundaries.
+4. The errors are label noise: 89 % of the tree's errors are also oracle errors, the tied models miss the same patients, and their features are ordinary; the macro-F1 ceiling is about 0.75 and the tree is 0.003 below it on the test set.
+5. Eleven logged iterations (log transform, missing indicators, LD1 only, products, decision weights) tie or are worse; none adopted. The decision that mattered over the project was the LDA-2 feature set.
+6. All models use the generator's five causes (FBS, HbA1c, age, BMI, family history); waist and blood pressure are associated proxies with no effect, stress and activity act only through BMI and FBS. Verifiable only because the data are synthetic; importance is predictive, not causal.
+
+Candidate report figures: `perf_per_class.png`, `perf_errors_ld1.png`, `perf_evolution.png`, `perf_drivers.png`, `perf_holdout.png` (optionally `perf_confusion.png`, `perf_causal_graph.png`, `perf_partial_dependence.png`).
+
 ---
 
 ## Decisions log
@@ -276,7 +287,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
-| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis, 5.3 iterations, 5.4 causality and interpretation, 5.5 hold-out evaluation done |
+| 5 · Performance and causality | ✅ per-class performance across runs, error analysis, iterations, causality and interpretation, hold-out evaluation, conclusions (`notebooks/05_performance.ipynb`) |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
 
@@ -347,6 +358,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 5.3: missing-value indicators option in `src/preprocess.py`, `ProductFeatures` in `src/features.py`, `WeightedDecision` in `src/classifiers.py`, eleven logged iterations (`results/p5_iterations.csv`), figures `perf_evolution.png`, `perf_iterations.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.4: generator causal graph (read from the script) and feature roles, LD1 weights and the tree's rule in feature terms, permutation importance of three models against the oracle, association vs causation table, partial dependence by hand; figures `perf_causal_graph.png`, `perf_drivers.png`, `perf_partial_dependence.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.5: single hold-out evaluation of the nine pipelines, oracle on the test set, test-set bootstrap with paired differences, CV vs test comparison, figure `perf_holdout.png`, README Results test columns | |
+| Claude (Anthropic), in Claude Code | Phase 5.6: final summary table (CV mean ± std and median [IQR], test with bootstrap intervals), Phase 5 conclusions, README performance summary draft | |
 
 ## References
 

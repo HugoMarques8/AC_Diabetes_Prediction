@@ -270,7 +270,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
-| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN, 4.4 SVMs done |
+| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN, 4.4 SVMs, 4.5 tree models done |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
@@ -323,6 +323,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 4.2: LDA and QDA tuning (priors, shrinkage, `reg_param`), `plot_param_curve` helper, validation figures `clf_lda_validation.png`, `clf_qda_validation.png`, `clf_qda_reg_param.png`, nested-CV check for QDA | |
 | Claude (Anthropic), in Claude Code | Phase 4.3: kNN tuning (neighbours, weights, metric), duplicate check behind the distance-weighting result, figures `clf_knn_neighbors.png`, `clf_knn_validation.png`; plain-number labels on log axes | |
 | Claude (Anthropic), in Claude Code | Phase 4.4: linear and RBF SVM tuning (C, γ, class weights), one-vs-rest vs one-vs-one comparison with per-class recall, check beyond the edge of the γ grid, figures `clf_linsvm_*.png`, `clf_rbfsvm_*.png` | |
+| Claude (Anthropic), in Claude Code | Phase 4.5: Decision Tree, Random Forest and AdaBoost tuning, round-by-round AdaBoost check, tree plot, impurity and permutation importances, depth edge check, figures `clf_tree_*.png`, `clf_forest_*.png`, `clf_adaboost_*.png`; `none_at` option in `plot_param_curve` | |
 
 ## References
 

@@ -85,9 +85,9 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 | Random Forest | `RandomForestClassifier` | n_estimators, max_depth, max_features | feature importances |
 | AdaBoost | `AdaBoostClassifier` (SAMME) | n_estimators, learning_rate, base-tree depth | |
 
-- [ ] Tune hyperparameters with `GridSearchCV` on the CV folds.
-- [ ] Save **validation curves** (score against each key hyperparameter) for the report. The assignment explicitly asks to "display these trends".
-- [ ] If the classes are imbalanced, try `class_weight="balanced"` and compare.
+- [x] Tune hyperparameters with `GridSearchCV` on the CV folds.
+- [x] Save **validation curves** (score against each key hyperparameter) for the report. The assignment explicitly asks to "display these trends".
+- [x] If the classes are imbalanced, try `class_weight="balanced"` and compare.
 
 ## Phase 5 — Performance assessment and causality analysis (§3.5)
 

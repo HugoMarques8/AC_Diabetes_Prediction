@@ -57,6 +57,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── src/
 │   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
+│   ├── oracle.py             the generator's risk formula (read, never run): risk_score(), cut_points(), oracle_proba()
 │   ├── evaluate.py           metrics (compute_metrics, per_class_metrics, specificity) and protocol: repeated_cv() 5x10, repeated_cv_per_class(), summarise(), corrected_paired_ttest(), evaluate_holdout(), save_results()
 │   ├── plotting.py           plot style, class colours, categorical colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
@@ -86,6 +87,7 @@ Planned shared modules in `src/`:
 | `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter |
 | `classifiers.py` | (exists) hand-written Minimum Distance (Euclidean and Mahalanobis) |
 | `tuning.py` | (exists) tuning over hyperparameters and feature sets; nested-CV check |
+| `oracle.py` | (exists) the generator's risk formula as a reference "oracle": true class probabilities, used in the error analysis and interpretation |
 | `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
 
 Update the tree above as files are added.
@@ -273,7 +275,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
-| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs done |
+| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis done |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
 
@@ -338,6 +340,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 4.5: Decision Tree, Random Forest and AdaBoost tuning, round-by-round AdaBoost check, tree plot, impurity and permutation importances, depth edge check, figures `clf_tree_*.png`, `clf_forest_*.png`, `clf_adaboost_*.png`; `none_at` option in `plot_param_curve` | |
 | Claude (Anthropic), in Claude Code | Phase 4.6: comparison of the nine tuned classifiers (table, corrected tests against the best, tie verdicts), figure `clf_comparison.png`, README Results table and preferred-model decision | |
 | Claude (Anthropic), in Claude Code | Phase 5.1: `per_class_metrics` and `repeated_cv_per_class` in `src/evaluate.py`, `load_tuned` in `src/tuning.py`, notebook `05_performance.ipynb` (per-class tables, confusion matrices, box plots, Friedman/Wilcoxon), figures `perf_per_class.png`, `perf_confusion.png`, `perf_metrics_boxplots.png` | |
+| Claude (Anthropic), in Claude Code | Phase 5.2: `src/oracle.py` (generator formula moved into a module), error analysis on out-of-fold LD1 with the tree's boundaries, shared errors of the tied models, oracle check of the errors, macro-F1-weighted oracle, feature profiles, figures `perf_errors_ld1.png`, `perf_error_overlap.png` | |
 
 ## References
 

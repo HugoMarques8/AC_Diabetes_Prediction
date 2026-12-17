@@ -88,7 +88,7 @@ Update the tree above as files are added.
 
 ## Setup
 
-**Requires Python 3.13** (also tested to install on 3.14). All dependencies are pinned in [`requirements.txt`](requirements.txt): numpy, pandas, scipy, scikit-learn, matplotlib, ipykernel and kagglehub.
+**Requires Python 3.13** (also tested to install on 3.14). All dependencies are pinned in [`requirements.txt`](requirements.txt): numpy, pandas, scipy, scikit-learn, matplotlib, ipykernel, nbclient, nbformat and kagglehub.
 
 ### 1. Create the virtual environment (one time)
 
@@ -237,6 +237,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Checked the Phase 0 setup and suggested detailed Phase 1 (EDA) steps | |
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
 | 2026-12-13 | Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
+| 2026-12-17 | Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
 
 ## References
 

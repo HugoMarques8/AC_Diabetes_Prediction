@@ -163,10 +163,14 @@ def make_model_pipeline(classifier, scale: bool = True, log_transform: bool = Fa
 
     Notes
     -----
-    Building the whole chain as one object is what guarantees that every step
-    is fitted on the training fold only during cross-validation and tuning.
+    - Building the whole chain as one object is what guarantees that every
+      step is fitted on the training fold only during cross-validation and
+      tuning.
+    - ``set_output(transform="pandas")`` makes every step pass a DataFrame to
+      the next, so selectors keep the column names (needed to see which
+      features were kept). Classifiers are not affected.
     """
     steps = [("prep", build_preprocessor(scale=scale, log_transform=log_transform))]
     steps += list(extra_steps or [])
     steps.append(("clf", classifier))
-    return Pipeline(steps)
+    return Pipeline(steps).set_output(transform="pandas")

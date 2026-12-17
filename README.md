@@ -269,7 +269,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
-| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA) done |
+| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN done |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
@@ -320,6 +320,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 3.6: shortlist of feature sets per classifier, check against the generator's features, Phase 3 conclusions and draft of report §3.3 | |
 | Claude (Anthropic), in Claude Code | Phase 4.1: `src/classifiers.py` (Minimum Distance, Euclidean and Mahalanobis), `src/tuning.py` (`tune`, `nested_cv`), `04_classification.ipynb` with equivalence checks, tuning, validation curve `clf_mindist_validation.png` and nested-CV check | |
 | Claude (Anthropic), in Claude Code | Phase 4.2: LDA and QDA tuning (priors, shrinkage, `reg_param`), `plot_param_curve` helper, validation figures `clf_lda_validation.png`, `clf_qda_validation.png`, `clf_qda_reg_param.png`, nested-CV check for QDA | |
+| Claude (Anthropic), in Claude Code | Phase 4.3: kNN tuning (neighbours, weights, metric), duplicate check behind the distance-weighting result, figures `clf_knn_neighbors.png`, `clf_knn_validation.png`; plain-number labels on log axes | |
 
 ## References
 

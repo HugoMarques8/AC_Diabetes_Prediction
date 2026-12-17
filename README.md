@@ -62,8 +62,8 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── plotting.py           plot style, class colours, categorical colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
-│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter (fitted inside each fold)
-│   ├── classifiers.py        MinimumDistanceClassifier (Euclidean / Mahalanobis, written by hand)
+│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter, ProductFeatures (fitted inside each fold)
+│   ├── classifiers.py        MinimumDistanceClassifier (Euclidean / Mahalanobis, written by hand), WeightedDecision
 │   ├── tuning.py             tune() (grid search over hyperparameters and feature set, then 50-split CV), nested_cv(), load_tuned()
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
@@ -83,9 +83,9 @@ Planned shared modules in `src/`:
 |---|---|
 | `data.py` | (exists) loading |
 | `split.py` | (exists) the hold-out test split |
-| `preprocess.py` | (exists) the preprocessing pipeline |
-| `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter |
-| `classifiers.py` | (exists) hand-written Minimum Distance (Euclidean and Mahalanobis) |
+| `preprocess.py` | (exists) the preprocessing pipeline (optional log transform and missing-value indicators) |
+| `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter, product features |
+| `classifiers.py` | (exists) hand-written Minimum Distance (Euclidean and Mahalanobis); `WeightedDecision` (class decision weights chosen by inner CV) |
 | `tuning.py` | (exists) tuning over hyperparameters and feature sets; nested-CV check |
 | `oracle.py` | (exists) the generator's risk formula as a reference "oracle": true class probabilities, used in the error analysis and interpretation |
 | `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
@@ -265,6 +265,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Per-feature ROC-AUC is one-vs-rest per class, folded to max(AUC, 1 − AUC), then averaged | A feature with high values for low risk separates the classes just as well; without folding it would look useless |
 | Linear SVM uses one-vs-one (`SVC`, linear kernel), not one-vs-rest (`LinearSVC`) | One-vs-rest cannot separate the middle class (Moderate recall 38 %); one-vs-one: macro-F1 +0.050, p < 0.001 (4.4) |
 | Preferred model: Decision Tree on LDA-2 (depth 3); Bayes (QDA) on LDA-2 when probability rankings matter. All nine tuned pipelines go to the single hold-out evaluation in Phase 5 | 4.6: seven classifiers tie on macro-F1 (within 0.005, p ≥ 0.06) at the oracle ceiling; among tied models the simplest is preferred; QDA has the best ROC-AUC (0.916) |
+| No Phase 5.3 change is adopted; the Phase 4 tuned pipelines are final | 5.3: log transform, missing indicators, LD1 only, product features and decision weights all tie with the tuned tree and QDA (within ± 0.004, p ≥ 0.16), and products are worse for QDA (−0.015); the errors are label noise (5.2), and by the tie rule the simpler pipeline is kept |
 
 ## Progress
 
@@ -275,7 +276,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
-| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis done |
+| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis, 5.3 iterations, 5.4 causality and interpretation done |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
 
@@ -341,6 +342,8 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 4.6: comparison of the nine tuned classifiers (table, corrected tests against the best, tie verdicts), figure `clf_comparison.png`, README Results table and preferred-model decision | |
 | Claude (Anthropic), in Claude Code | Phase 5.1: `per_class_metrics` and `repeated_cv_per_class` in `src/evaluate.py`, `load_tuned` in `src/tuning.py`, notebook `05_performance.ipynb` (per-class tables, confusion matrices, box plots, Friedman/Wilcoxon), figures `perf_per_class.png`, `perf_confusion.png`, `perf_metrics_boxplots.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.2: `src/oracle.py` (generator formula moved into a module), error analysis on out-of-fold LD1 with the tree's boundaries, shared errors of the tied models, oracle check of the errors, macro-F1-weighted oracle, feature profiles, figures `perf_errors_ld1.png`, `perf_error_overlap.png` | |
+| Claude (Anthropic), in Claude Code | Phase 5.3: missing-value indicators option in `src/preprocess.py`, `ProductFeatures` in `src/features.py`, `WeightedDecision` in `src/classifiers.py`, eleven logged iterations (`results/p5_iterations.csv`), figures `perf_evolution.png`, `perf_iterations.png` | |
+| Claude (Anthropic), in Claude Code | Phase 5.4: generator causal graph (read from the script) and feature roles, LD1 weights and the tree's rule in feature terms, permutation importance of three models against the oracle, association vs causation table, partial dependence by hand; figures `perf_causal_graph.png`, `perf_drivers.png`, `perf_partial_dependence.png` | |
 
 ## References
 

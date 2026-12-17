@@ -99,12 +99,12 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
   - Confusion matrices.
 - [x] Run everything N times. Report mean ± std and median [IQR], with **boxplots across runs** for each classifier.
 - [x] Optional: a statistical comparison of the classifiers (Friedman test, then Wilcoxon).
-- [ ] **Error analysis** (the assignment stresses this):
+- [x] **Error analysis** (the assignment stresses this):
   - Which classes get confused? Probably *medium* with its neighbours.
   - Look at the misclassified samples: their feature values, how close they sit to the decision boundaries, and where they fall in the LDA-2D plot.
   - Change the preprocessing or feature set and run again.
-- [ ] **Log every iteration** in `results/` (change made → metric) and plot how performance evolved.
-- [ ] **Causality and interpretation:**
+- [x] **Log every iteration** in `results/` (change made → metric) and plot how performance evolved.
+- [x] **Causality and interpretation:**
   - Which features drive risk? Use RF importances, permutation importance, the DT rules and the LDA coefficients.
   - Discuss the limits: correlation is not causation, and the data is synthetic.
 - [ ] Final evaluation of the chosen pipelines on the **untouched test set**.

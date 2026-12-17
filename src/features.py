@@ -11,13 +11,16 @@ Usage:
     pipe = make_model_pipeline(LinearDiscriminantAnalysis(),
                                extra_steps=[("select", SelectTopK("kw", k=5))])
 
+``ProductFeatures`` (Phase 5.3) adds squares and pairwise products of a few
+columns, so linear methods such as LDA can use curved relations.
+
 GenAI disclosure: this module was written with the help of Claude (Anthropic).
 """
 
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.base import BaseEstimator
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.feature_selection import SelectorMixin
 from sklearn.metrics import roc_auc_score
 
@@ -265,3 +268,101 @@ class CorrelationFilter(SelectorMixin, BaseEstimator):
             True for the columns kept by ``fit``.
         """
         return self._mask
+
+
+class ProductFeatures(TransformerMixin, BaseEstimator):
+    """Append the squares and pairwise products of some columns to the data.
+
+    Parameters
+    ----------
+    columns : list of str
+        Names of the columns to combine (they must be in the input
+        DataFrame), for example the four key numeric features.
+
+    Attributes
+    ----------
+    feature_names_in_ : np.ndarray
+        Input column names, set by ``fit``.
+
+    Notes
+    -----
+    - With c columns it adds c squares and c(c-1)/2 products (10 new columns
+      for c = 4), named ``a*b`` and ``a^2``.
+    - It learns nothing in ``fit`` (no leakage). The inputs are the scaled
+      columns, so the products are of z-scores; the LDA step after it
+      rescales them anyway.
+    """
+
+    def __init__(self, columns: list):
+        self.columns = columns
+
+    def fit(self, X: pd.DataFrame, y=None):
+        """Record the input column names.
+
+        Parameters
+        ----------
+        X : pd.DataFrame
+            Training data; must contain ``columns``.
+        y : ignored
+
+        Returns
+        -------
+        ProductFeatures
+            self.
+
+        Raises
+        ------
+        KeyError
+            If a name in ``columns`` is not a column of ``X``.
+        """
+        missing = [c for c in self.columns if c not in X.columns]
+        if missing:
+            raise KeyError(f"columns not in the data: {missing}")
+        self.feature_names_in_ = np.asarray(X.columns, dtype=object)
+        return self
+
+    def _new_names(self) -> list:
+        """Names of the added columns, in the order they are appended.
+
+        Returns
+        -------
+        list of str
+            ``a^2`` for every column, then ``a*b`` for every pair.
+        """
+        cols = list(self.columns)
+        return ([f"{a}^2" for a in cols]
+                + [f"{a}*{b}" for i, a in enumerate(cols) for b in cols[i + 1:]])
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """Return ``X`` with the squares and products appended.
+
+        Parameters
+        ----------
+        X : pd.DataFrame
+            Data with the same columns as in ``fit``.
+
+        Returns
+        -------
+        pd.DataFrame
+            The input columns followed by the new ones.
+        """
+        cols = list(self.columns)
+        new = [X[a] * X[a] for a in cols] + [X[a] * X[b] for i, a in enumerate(cols) for b in cols[i + 1:]]
+        added = pd.concat(new, axis=1)
+        added.columns = self._new_names()
+        return pd.concat([X, added.set_axis(X.index)], axis=1)
+
+    def get_feature_names_out(self, input_features=None) -> np.ndarray:
+        """Output column names (needed by pandas output in pipelines).
+
+        Parameters
+        ----------
+        input_features : ignored
+            The names seen in ``fit`` are used.
+
+        Returns
+        -------
+        np.ndarray of str
+            Input names followed by the new names.
+        """
+        return np.asarray(list(self.feature_names_in_) + self._new_names(), dtype=object)

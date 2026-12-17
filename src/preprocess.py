@@ -7,6 +7,8 @@ It applies the decisions from the EDA (notebook 01, section 1.9):
   natural order (Sedentary < Moderate < Active, ...);
 - nominal features: most-frequent imputation, then one-hot with k-1 columns
   (the most frequent level is the reference and gets no column);
+- optional missing-value indicators (one yes/no column per feature with
+  missing values; tested in Phase 5.3);
 - optional z-score scaling of all 20 output columns.
 
 The pipeline is a normal sklearn object: put it in front of a classifier and
@@ -25,11 +27,14 @@ GenAI disclosure: this module was written with the help of Claude (Anthropic).
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
+from sklearn.impute import MissingIndicator, SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
 
 from .config import CATEGORICAL, LOG_FEATURES, NOMINAL_LEVELS, NUMERIC, ORDINAL
+
+# Features with missing values in this dataset (EDA 1.7); used by the optional indicators.
+MISSING_FEATURES = ["smoking_status", "alcohol_consumption", "income_bracket"]
 
 
 def to_object(X: pd.DataFrame) -> pd.DataFrame:
@@ -81,7 +86,8 @@ def log_skewed(X: pd.DataFrame) -> pd.DataFrame:
     return X
 
 
-def build_preprocessor(scale: bool = True, log_transform: bool = False) -> Pipeline:
+def build_preprocessor(scale: bool = True, log_transform: bool = False,
+                       missing_indicators: bool = False) -> Pipeline:
     """Build the unfitted preprocessing pipeline: 17 raw features -> 20 model columns.
 
     Parameters
@@ -92,6 +98,11 @@ def build_preprocessor(scale: bool = True, log_transform: bool = False) -> Pipel
     log_transform : bool, default False
         Take the log of the features in ``LOG_FEATURES`` (an option to test in
         Phases 3/4; it removes most of their skew).
+    missing_indicators : bool, default False
+        Add one 0/1 column per feature that has missing values in this dataset
+        (``smoking_status``, ``alcohol_consumption``, ``income_bracket``),
+        named ``missingindicator_<feature>``: 1 where the value was missing
+        before imputation. Tested in Phase 5.3.
 
     Returns
     -------
@@ -99,7 +110,9 @@ def build_preprocessor(scale: bool = True, log_transform: bool = False) -> Pipel
         Steps ``to_object`` -> ``columns`` (ColumnTransformer) -> ``scale``.
         Its output is a pandas DataFrame with readable column names, in this
         order: the 9 numeric features, the 3 ordinal codes, then the 8 one-hot
-        columns (named ``feature_level``, for example ``gender_Female``).
+        columns (named ``feature_level``, for example ``gender_Female``);
+        with ``missing_indicators``, the 3 indicator columns come last (23
+        columns).
 
     Notes
     -----
@@ -126,10 +139,14 @@ def build_preprocessor(scale: bool = True, log_transform: bool = False) -> Pipel
         ("encode", OneHotEncoder(categories=list(NOMINAL_LEVELS.values()), drop="first",
                                  sparse_output=False)),
     ])
+    branches = [("num", numeric, NUMERIC),
+                ("ord", ordinal, list(ORDINAL)),
+                ("nom", nominal, list(NOMINAL_LEVELS))]
+    if missing_indicators:
+        # features="all": always one column per listed feature, so every fold has the same columns
+        branches.append(("miss", MissingIndicator(features="all"), MISSING_FEATURES))
     columns = ColumnTransformer(
-        [("num", numeric, NUMERIC),
-         ("ord", ordinal, list(ORDINAL)),
-         ("nom", nominal, list(NOMINAL_LEVELS))],
+        branches,
         remainder="drop",                   # drops city
         verbose_feature_names_out=False,    # "bmi", not "num__bmi"
     )
@@ -142,14 +159,14 @@ def build_preprocessor(scale: bool = True, log_transform: bool = False) -> Pipel
 
 
 def make_model_pipeline(classifier, scale: bool = True, log_transform: bool = False,
-                        extra_steps: list | None = None) -> Pipeline:
+                        extra_steps: list | None = None, missing_indicators: bool = False) -> Pipeline:
     """Chain the preprocessing, optional extra steps and a classifier in one pipeline.
 
     Parameters
     ----------
     classifier : sklearn estimator
         An unfitted classifier, for example ``KNeighborsClassifier()``.
-    scale, log_transform : bool
+    scale, log_transform, missing_indicators : bool
         Passed to ``build_preprocessor``.
     extra_steps : list of (str, transformer), optional
         Steps placed between the preprocessing and the classifier, for example
@@ -170,7 +187,8 @@ def make_model_pipeline(classifier, scale: bool = True, log_transform: bool = Fa
       the next, so selectors keep the column names (needed to see which
       features were kept). Classifiers are not affected.
     """
-    steps = [("prep", build_preprocessor(scale=scale, log_transform=log_transform))]
+    steps = [("prep", build_preprocessor(scale=scale, log_transform=log_transform,
+                                         missing_indicators=missing_indicators))]
     steps += list(extra_steps or [])
     steps.append(("clf", classifier))
     return Pipeline(steps).set_output(transform="pandas")

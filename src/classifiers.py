@@ -5,6 +5,10 @@ the Minimum Distance classifier of the course is implemented here, with both
 metrics, as a normal sklearn estimator (it works in pipelines, GridSearchCV
 and ``repeated_cv``).
 
+``WeightedDecision`` (Phase 5.3) wraps any probabilistic classifier and moves
+its class boundaries: it predicts argmax_k w_k P(k | x), with the weights w
+chosen for macro-F1 by an inner cross-validation on the training data.
+
 Usage:
     from src.classifiers import MinimumDistanceClassifier
     clf = MinimumDistanceClassifier(metric="mahalanobis").fit(X_train, y_train)
@@ -14,7 +18,9 @@ GenAI disclosure: this module was written with the help of Claude (Anthropic).
 """
 
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
+from sklearn.metrics import f1_score
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.utils.validation import check_is_fitted
 
 
@@ -150,3 +156,115 @@ class MinimumDistanceClassifier(ClassifierMixin, BaseEstimator):
             Predicted class labels.
         """
         return self.classes_[self.decision_function(X).argmax(axis=1)]
+
+
+class WeightedDecision(ClassifierMixin, BaseEstimator):
+    """Predict argmax_k w_k P(k | x): a probabilistic classifier with shifted class boundaries.
+
+    Parameters
+    ----------
+    estimator : sklearn classifier with ``predict_proba``
+        The base classifier (cloned, never changed).
+    weighted : list of str, default ("Moderate", "High")
+        Classes whose weight is tuned; every other class keeps weight 1.
+    grid : sequence of float, default 0.6, 0.65, ..., 2.0
+        Candidate values for each tuned weight.
+    cv : int, default 5
+        Folds of the inner cross-validation that chooses the weights.
+    random_state : int, default 0
+        Seed of the inner folds.
+
+    Attributes
+    ----------
+    estimator_ : fitted classifier
+        The base classifier fitted on all the training data.
+    classes_ : np.ndarray
+        Class labels (those of ``estimator_``).
+    weights_ : dict
+        Chosen weight per class.
+    inner_f1_ : float
+        Inner-CV macro-F1 of the chosen weights.
+
+    Notes
+    -----
+    - The weights are chosen on out-of-fold probabilities of the **training
+      data only** (inner CV), then the base classifier is refitted on all of
+      it. Inside ``repeated_cv`` the outer validation fold is never used to
+      choose the weights.
+    - ``predict_proba`` returns the base classifier's probabilities
+      unchanged, so ROC-AUC does not change; only the decisions move.
+    - Weights of 1 reproduce the base classifier's predictions.
+    """
+
+    def __init__(self, estimator, weighted=("Moderate", "High"), grid=None, cv: int = 5,
+                 random_state: int = 0):
+        self.estimator = estimator
+        self.weighted = weighted
+        self.grid = grid
+        self.cv = cv
+        self.random_state = random_state
+
+    def fit(self, X, y):
+        """Choose the class weights by inner CV, then fit the base classifier on all the data.
+
+        Parameters
+        ----------
+        X : array-like or pd.DataFrame
+            Training features.
+        y : array-like
+            Training labels.
+
+        Returns
+        -------
+        WeightedDecision
+            self.
+        """
+        y = np.asarray(y)
+        grid = np.round(np.arange(0.6, 2.0001, 0.05), 2) if self.grid is None else np.asarray(self.grid)
+        folds = StratifiedKFold(self.cv, shuffle=True, random_state=self.random_state)
+        proba = cross_val_predict(clone(self.estimator), X, y, cv=folds, method="predict_proba")
+        self.classes_ = np.unique(y)                               # cross_val_predict orders columns like this
+        idx = [list(self.classes_).index(c) for c in self.weighted]
+        best_f1, best_w = -1.0, np.ones(len(self.classes_))
+        for values in np.array(np.meshgrid(*[grid] * len(idx))).T.reshape(-1, len(idx)):
+            w = np.ones(len(self.classes_))
+            w[idx] = values
+            score = f1_score(y, self.classes_[(proba * w).argmax(axis=1)], average="macro")
+            if score > best_f1 + 1e-12:                             # strict: ties keep the earlier (smaller) weights
+                best_f1, best_w = score, w
+        self.weights_ = dict(zip(self.classes_, best_w))
+        self.inner_f1_ = best_f1
+        self.estimator_ = clone(self.estimator).fit(X, y)
+        return self
+
+    def predict_proba(self, X) -> np.ndarray:
+        """Class probabilities of the base classifier (unchanged by the weights).
+
+        Parameters
+        ----------
+        X : array-like or pd.DataFrame
+            Samples.
+
+        Returns
+        -------
+        np.ndarray of shape (n_samples, n_classes)
+            Columns in ``classes_`` order.
+        """
+        check_is_fitted(self, "estimator_")
+        return self.estimator_.predict_proba(X)
+
+    def predict(self, X) -> np.ndarray:
+        """Class with the largest weighted probability.
+
+        Parameters
+        ----------
+        X : array-like or pd.DataFrame
+            Samples.
+
+        Returns
+        -------
+        np.ndarray
+            Predicted labels.
+        """
+        w = np.array([self.weights_[c] for c in self.classes_])
+        return self.classes_[(self.predict_proba(X) * w).argmax(axis=1)]

@@ -260,6 +260,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Compare models with the Nadeau–Bengio corrected paired t-test on the same 50 CV splits (macro-F1, ROC-AUC); a difference below ~0.01 macro-F1 or with p ≥ 0.05 is a tie, and between tied models the simpler one is preferred | 2.4: one model's macro-F1 varies by ±0.012 across splits, and the smallest significant difference is 0.009–0.013; a plain t-test over overlapping folds is far too optimistic (t ≈ 7–9 instead of 2–2.5) |
 | Feature selection works on the 20 model columns (each one-hot column ranked on its own), and every selector is an sklearn step re-fitted inside each training fold | Simple and fits the pipeline; fitting selectors on all the development rows would let validation rows choose the features (selection bias) |
 | Per-feature ROC-AUC is one-vs-rest per class, folded to max(AUC, 1 − AUC), then averaged | A feature with high values for low risk separates the classes just as well; without folding it would look useless |
+| Linear SVM uses one-vs-one (`SVC`, linear kernel), not one-vs-rest (`LinearSVC`) | One-vs-rest cannot separate the middle class (Moderate recall 38 %); one-vs-one: macro-F1 +0.050, p < 0.001 (4.4) |
 
 ## Progress
 
@@ -269,7 +270,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
-| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN done |
+| 4 · Classification | 🔄 in progress: 4.1 tuning framework and Minimum Distance, 4.2 LDA and Bayes (QDA), 4.3 kNN, 4.4 SVMs done |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
@@ -321,6 +322,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 4.1: `src/classifiers.py` (Minimum Distance, Euclidean and Mahalanobis), `src/tuning.py` (`tune`, `nested_cv`), `04_classification.ipynb` with equivalence checks, tuning, validation curve `clf_mindist_validation.png` and nested-CV check | |
 | Claude (Anthropic), in Claude Code | Phase 4.2: LDA and QDA tuning (priors, shrinkage, `reg_param`), `plot_param_curve` helper, validation figures `clf_lda_validation.png`, `clf_qda_validation.png`, `clf_qda_reg_param.png`, nested-CV check for QDA | |
 | Claude (Anthropic), in Claude Code | Phase 4.3: kNN tuning (neighbours, weights, metric), duplicate check behind the distance-weighting result, figures `clf_knn_neighbors.png`, `clf_knn_validation.png`; plain-number labels on log axes | |
+| Claude (Anthropic), in Claude Code | Phase 4.4: linear and RBF SVM tuning (C, γ, class weights), one-vs-rest vs one-vs-one comparison with per-class recall, check beyond the edge of the γ grid, figures `clf_linsvm_*.png`, `clf_rbfsvm_*.png` | |
 
 ## References
 

@@ -57,7 +57,7 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── src/
 │   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
-│   ├── evaluate.py           metrics: per-class specificity, compute_metrics() (macro sensitivity/specificity/precision/F1, OvR ROC-AUC)
+│   ├── evaluate.py           metrics (compute_metrics, specificity) and protocol: repeated_cv() 5x10, summarise(), evaluate_holdout(), save_results()
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
@@ -79,7 +79,7 @@ Planned shared modules in `src/`:
 | `preprocess.py` | (exists) the preprocessing pipeline |
 | `features.py` | Kruskal-Wallis, ROC-AUC and correlation ranking, PCA, LDA |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
-| `evaluate.py` | (exists) metrics, including specificity; later also repeated runs |
+| `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
 
 Update the tree above as files are added.
 
@@ -242,7 +242,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
-| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split, 2.2 preprocessing pipeline done |
+| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split, 2.2 preprocessing pipeline, 2.3 evaluation functions done |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
@@ -285,6 +285,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.9: comparison of the EDA findings with the generator script, final preprocessing decisions, Phase 1 conclusions and draft of report §3.1 | |
 | Claude (Anthropic), in Claude Code | Phase 2.1: `src/split.py` (fixed stratified hold-out split), split constants in `src/config.py`, `02_partitioning.ipynb` with checks that the two parts are alike | |
 | Claude (Anthropic), in Claude Code | Phase 2.2: `src/preprocess.py` (preprocessing pipeline from the EDA decisions), nominal levels / log features in `src/config.py`, notebook checks (columns, leakage, rare levels, log option) | |
+| Claude (Anthropic), in Claude Code | Phase 2.3: evaluation protocol in `src/evaluate.py` (`repeated_cv`, `summarise`, `class_scores`, `evaluate_holdout`, `save_results`) and notebook checks (reference models, by-hand split, reproducibility, decision-function models) | |
 
 ## References
 

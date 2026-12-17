@@ -49,7 +49,7 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 
 - [X] Shape, dtypes, missing values, duplicate rows, and which features are numeric or categorical.
 - [X] **Class balance** of the target. This decides whether to use stratification, `class_weight`, and macro-averaged metrics.
-- [ ] Univariate distributions: histograms for numeric features, counts for categorical ones, and **boxplots/violins per class**.
+- [X] Univariate distributions: histograms for numeric features, counts for categorical ones, and **boxplots/violins per class**.
 - [X] Normality checks (Q-Q plots, Shapiro or K-S). They justify the non-parametric Kruskal-Wallis test and qualify the Gaussian assumption of the Bayes classifier.
 - [ ] Correlation matrix (Pearson and Spearman) as a heatmap.
 - [ ] **Leakage and shortcut check:** the data is synthetic, so the label may be a simple rule over a few features (for example glucose or BMI thresholds). Fit a shallow decision tree. If it scores close to 100 %, read its rules. This is a key finding for the report.

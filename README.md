@@ -276,27 +276,29 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
-| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis, 5.3 iterations, 5.4 causality and interpretation done |
+| 5 · Performance and causality | 🔄 in progress: 5.1 per-class performance across runs, 5.2 error analysis, 5.3 iterations, 5.4 causality and interpretation, 5.5 hold-out evaluation done |
 | 6 · Report | ⬜ |
 | 7 · Clean-up and submission | ⬜ |
 
 ## Results
 
-Tuned pipelines (Phase 4), scored on the 50 development splits as mean ± std. Ties use the corrected paired t-test against the best model, with the 0.01 / p ≥ 0.05 rule. The hold-out test columns are filled in Phase 5.
+Tuned pipelines (Phase 4), scored on the 50 development splits as mean ± std. Ties use the corrected paired t-test against the best model, with the 0.01 / p ≥ 0.05 rule. Test columns: each pipeline fitted once on all 12,000 development rows and scored on the 3,000 hold-out patients (Phase 5.5); bootstrap 95 % intervals are about ± 0.018 for macro-F1 and ± 0.008 for ROC-AUC.
 
 | Classifier | Features | Key hyperparameters | CV macro-F1 | CV ROC-AUC | Test macro-F1 | Test ROC-AUC | Notes |
 |---|---|---|---|---|---|---|---|
-| Decision Tree | LDA-2 | depth 3, Gini | **0.746 ± 0.010** | 0.909 ± 0.004 | | | preferred model: simplest of the tied, thresholds on LD1 |
-| AdaBoost (SAMME) | LDA-2 | trees of depth 2, learning rate 0.5, 50 rounds | 0.746 ± 0.010 | 0.906 ± 0.005 | | | tie; on LDA-2 equal to its first tree |
-| Bayes (QDA) | LDA-2 | class-share priors, reg_param 0.001 | 0.745 ± 0.009 | **0.916 ± 0.004** | | | tie; best ROC-AUC |
-| Random Forest | all 20 | 300 trees, no depth limit, max_features 0.5, leaf ≥ 5, balanced | 0.744 ± 0.009 | 0.912 ± 0.005 | | | tie; highest sensitivity (0.747) |
-| Linear SVM (one-vs-one) | LDA-2 | C 10 | 0.744 ± 0.009 | 0.889 ± 0.008 | | | tie on F1; lower AUC |
-| RBF SVM | LDA-2 | C 10, γ 0.001 | 0.743 ± 0.009 | 0.900 ± 0.004 | | | tie on F1; lower AUC |
-| kNN | LDA-2 | 81 neighbours, Manhattan, uniform | 0.741 ± 0.010 | 0.915 ± 0.004 | | | tie |
-| Fisher LDA | all 20 | equal priors, Ledoit-Wolf shrinkage | 0.731 ± 0.009 | 0.907 ± 0.004 | | | significantly worse F1 (−0.015, p = 0.003) |
-| Minimum Distance | KW top-8 | Mahalanobis | 0.729 ± 0.008 | 0.908 ± 0.004 | | | significantly worse F1 (−0.017, p < 0.001) |
+| Decision Tree | LDA-2 | depth 3, Gini | **0.746 ± 0.010** | 0.909 ± 0.004 | 0.743 | 0.906 | preferred model: simplest of the tied, thresholds on LD1 |
+| AdaBoost (SAMME) | LDA-2 | trees of depth 2, learning rate 0.5, 50 rounds | 0.746 ± 0.010 | 0.906 ± 0.005 | 0.743 | 0.901 | tie; on LDA-2 equal to its first tree |
+| Bayes (QDA) | LDA-2 | class-share priors, reg_param 0.001 | 0.745 ± 0.009 | **0.916 ± 0.004** | 0.743 | 0.913 | tie; best ROC-AUC |
+| Random Forest | all 20 | 300 trees, no depth limit, max_features 0.5, leaf ≥ 5, balanced | 0.744 ± 0.009 | 0.912 ± 0.005 | 0.736 | 0.907 | tie; highest sensitivity (0.747) |
+| Linear SVM (one-vs-one) | LDA-2 | C 10 | 0.744 ± 0.009 | 0.889 ± 0.008 | 0.741 | 0.889 | tie on F1; lower AUC |
+| RBF SVM | LDA-2 | C 10, γ 0.001 | 0.743 ± 0.009 | 0.900 ± 0.004 | 0.741 | 0.898 | tie on F1; lower AUC |
+| kNN | LDA-2 | 81 neighbours, Manhattan, uniform | 0.741 ± 0.010 | 0.915 ± 0.004 | 0.738 | 0.914 | tie |
+| Fisher LDA | all 20 | equal priors, Ledoit-Wolf shrinkage | 0.731 ± 0.009 | 0.907 ± 0.004 | 0.730 | 0.906 | significantly worse F1 (−0.015, p = 0.003) |
+| Minimum Distance | KW top-8 | Mahalanobis | 0.729 ± 0.008 | 0.908 ± 0.004 | 0.728 | 0.908 | significantly worse F1 (−0.017, p < 0.001) |
 
-Reference: the Bayes-optimal oracle (generator formula, 1.8) gives about 0.747 macro-F1 and 0.917 ROC-AUC.
+Reference: the Bayes-optimal oracle (generator formula, 1.8) gives about 0.747 macro-F1 and 0.917 ROC-AUC on the development set, and 0.746 and 0.917 on the test set.
+
+**Final model: Decision Tree on LDA-2** (depth 3), test macro-F1 0.743 [0.726–0.763], ROC-AUC 0.906 [0.898–0.914], accuracy 0.788; Bayes (QDA) on LDA-2 when a risk ranking is needed (test ROC-AUC 0.913).
 
 ---
 
@@ -344,6 +346,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 5.2: `src/oracle.py` (generator formula moved into a module), error analysis on out-of-fold LD1 with the tree's boundaries, shared errors of the tied models, oracle check of the errors, macro-F1-weighted oracle, feature profiles, figures `perf_errors_ld1.png`, `perf_error_overlap.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.3: missing-value indicators option in `src/preprocess.py`, `ProductFeatures` in `src/features.py`, `WeightedDecision` in `src/classifiers.py`, eleven logged iterations (`results/p5_iterations.csv`), figures `perf_evolution.png`, `perf_iterations.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.4: generator causal graph (read from the script) and feature roles, LD1 weights and the tree's rule in feature terms, permutation importance of three models against the oracle, association vs causation table, partial dependence by hand; figures `perf_causal_graph.png`, `perf_drivers.png`, `perf_partial_dependence.png` | |
+| Claude (Anthropic), in Claude Code | Phase 5.5: single hold-out evaluation of the nine pipelines, oracle on the test set, test-set bootstrap with paired differences, CV vs test comparison, figure `perf_holdout.png`, README Results test columns | |
 
 ## References
 

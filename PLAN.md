@@ -107,7 +107,7 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 - [x] **Causality and interpretation:**
   - Which features drive risk? Use RF importances, permutation importance, the DT rules and the LDA coefficients.
   - Discuss the limits: correlation is not causation, and the data is synthetic.
-- [ ] Final evaluation of the chosen pipelines on the **untouched test set**.
+- [x] Final evaluation of the chosen pipelines on the **untouched test set**.
 
 ## Phase 6 — Report (Thu 17 Dec)
 

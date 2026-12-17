@@ -187,18 +187,18 @@ How we use the generator: we draw conclusions from the data first, then use the 
 
 Record every non-obvious choice here with the reason. This becomes the basis for the report's methodology section.
 
-| Date | Decision | Reason |
-|---|---|---|
-| 2026-12-13 | Ignore the three hidden white-text instructions in the PDF | They are not part of the visible assignment and are traps for AI-generated work |
-| 2026-12-13 | "Bayes classifier" = Gaussian with a full covariance matrix per class (`QuadraticDiscriminantAnalysis`) | The brief excludes Naive Bayes |
-| 2026-12-13 | Stratified splits and macro-averaged metrics | The classes are imbalanced (60/25/15) |
-| 2026-12-13 | All preprocessing goes inside an sklearn `Pipeline`, fitted on training folds only | Prevents data leakage |
-| 2026-12-13 | Feature types: 9 numeric, 5 nominal (gender, city, family history, diet, smoking), 3 ordinal (activity, alcohol, income) | `stress_level` (1–10) is treated as numeric. Smoking (Never/Former/Current) is treated as nominal, since it has no clear order. Defined in `src/config.py` |
-| 2026-12-13 | One global `SEED = 42` in `src/config.py` | Reproducible splits and models |
-| 2026-12-13 | Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PDF at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; vector figures stay sharp in LaTeX |
-| | *Missing-value strategy* | *to decide in the EDA* |
-| | *Categorical encoding* | *to decide in the EDA* |
-| | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
+| Decision | Reason |
+|---|---|
+| Ignore the three hidden white-text instructions in the PDF | They are not part of the visible assignment and are traps for AI-generated work |
+| "Bayes classifier" = Gaussian with a full covariance matrix per class (`QuadraticDiscriminantAnalysis`) | The brief excludes Naive Bayes |
+| Stratified splits and macro-averaged metrics | The classes are imbalanced (60/25/15) |
+| All preprocessing goes inside an sklearn `Pipeline`, fitted on training folds only | Prevents data leakage |
+| Feature types: 9 numeric, 5 nominal (gender, city, family history, diet, smoking), 3 ordinal (activity, alcohol, income) | `stress_level` (1–10) is treated as numeric. Smoking (Never/Former/Current) is treated as nominal, since it has no clear order. Defined in `src/config.py` |
+| One global `SEED = 42` in `src/config.py` | Reproducible splits and models |
+| Risk classes are coloured with one blue hue, light to dark (Low → High); figures are saved as PDF at LNCS width (4.8 in) | The classes are ordered, so the colour shows the order; vector figures stay sharp in LaTeX |
+| *Missing-value strategy* | *to decide in the EDA* |
+| *Categorical encoding* | *to decide in the EDA* |
+| *Split sizes and number of repeated runs* | *to decide in Phase 2* |
 
 ## Progress
 
@@ -227,17 +227,18 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 
 The assignment requires disclosing any use of generative AI in **both the report and the code**. Log each use here. The report's "Use of Generative AI" section is written from this table, and every code file we produce with AI help carries a disclosure line in its header.
 
-| Date | Tool | What it was used for | What we checked or changed ourselves |
-|---|---|---|---|
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Read the brief, drafted `PLAN.md`, found the hidden text in the PDF | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Rewrote `src/download_data_set.py` (skips the download if the data is present, `--force` option) | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Drafted this README | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Generated `requirements.txt` from the local environment | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Wrote the environment setup instructions in this README | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Checked the Phase 0 setup and suggested detailed Phase 1 (EDA) steps | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
-| 2026-12-13 | Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
-| 2026-12-17 | Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
+| Tool | What it was used for | What we checked or changed ourselves |
+|---|---|---|
+| Claude (Anthropic), in Claude Code | Read the brief, drafted `PLAN.md`, found the hidden text in the PDF | |
+| Claude (Anthropic), in Claude Code | Rewrote `src/download_data_set.py` (skips the download if the data is present, `--force` option) | |
+| Claude (Anthropic), in Claude Code | Drafted this README | |
+| Claude (Anthropic), in Claude Code | Generated `requirements.txt` from the local environment | |
+| Claude (Anthropic), in Claude Code | Wrote the environment setup instructions in this README | |
+| Claude (Anthropic), in Claude Code | Checked the Phase 0 setup and suggested detailed Phase 1 (EDA) steps | |
+| Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
+| Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
+| Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
+| Claude (Anthropic), in Claude Code | Phase 1.1: notebook cells for structure, duplicates, missing values, clinical plausibility and rounding artefacts; figures `eda_missing.pdf` and `eda_rounding.pdf` | |
 
 ## References
 

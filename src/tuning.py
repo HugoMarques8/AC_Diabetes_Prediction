@@ -12,6 +12,7 @@ Kruskal-Wallis top-k (k tuned) or LDA-2. The protocol (option A, see README):
    inside each of the 50 training folds (used on a few fast classifiers).
 
 Results are cached in ``results/p4_<name>_*.csv``; delete them to recompute.
+``load_tuned`` rebuilds a tuned pipeline from that cache (used in Phase 5).
 
 Usage:
     from src.tuning import tune
@@ -234,6 +235,47 @@ def tune(name: str, classifier, param_grid: dict, X, y, feature_sets: list = FEA
         cv = repeated_cv(pipeline, X, y)
         save_results(cv, f"p4_{name}_cv")
     return {"grid": grid, "best": best, "pipeline": pipeline, "cv": cv}
+
+
+def load_tuned(name: str, classifier) -> dict:
+    """Rebuild a classifier tuned in Phase 4 from its cached results, without refitting anything.
+
+    Parameters
+    ----------
+    name : str
+        The name used with ``tune`` (e.g. "qda"); reads
+        ``results/p4_<name>_grid.csv`` and ``results/p4_<name>_cv.csv``.
+    classifier : sklearn classifier
+        The same unfitted base classifier that was passed to ``tune``
+        (fixed settings such as ``random_state`` or ``kernel`` must match).
+
+    Returns
+    -------
+    dict
+        Same keys as ``tune``: ``grid``, ``best``, ``pipeline`` (unfitted)
+        and ``cv``.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the Phase 4 cache files of ``name`` do not exist (run
+        ``notebooks/04_classification.ipynb`` first).
+
+    Notes
+    -----
+    The best configuration is chosen exactly as in ``tune`` (rank, then
+    mean macro-F1), so the pipeline is the one evaluated in Phase 4.
+    """
+    grid_path = RESULTS_DIR / f"p4_{name}_grid.csv"
+    cv_path = RESULTS_DIR / f"p4_{name}_cv.csv"
+    for path in (grid_path, cv_path):
+        if not path.exists():
+            raise FileNotFoundError(f"{path} not found: run notebooks/04_classification.ipynb first")
+    grid = pd.read_csv(grid_path)
+    best = grid.sort_values(["rank", "mean_f1"], ascending=[True, False]).iloc[0]
+    k = None if pd.isna(best["k"]) else int(best["k"])
+    pipeline = build_pipeline(classifier, best["feature_set"], k, json.loads(best["clf_params"]))
+    return {"grid": grid, "best": best, "pipeline": pipeline, "cv": pd.read_csv(cv_path)}
 
 
 def _nested_split(classifier, param_grid, X, y, train_idx, val_idx, feature_sets) -> dict:

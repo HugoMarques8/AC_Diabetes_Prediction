@@ -8,6 +8,8 @@ same way:
 - ``repeated_cv``: stratified 5-fold CV repeated 10 times on the development
   set (50 splits), returning the metrics of every split;
 - ``summarise``: mean ± std and median [IQR] over those splits;
+- ``repeated_cv_per_class``: the same 50 splits, but with the metrics of
+  every class, the confusion counts and the out-of-fold predictions (Phase 5);
 - ``evaluate_holdout``: fit on the whole development set and score the
   hold-out test set, **once, in Phase 5 only**;
 - ``corrected_paired_ttest``: is one model really better than another on the
@@ -267,6 +269,150 @@ def repeated_cv(pipeline, X: pd.DataFrame, y: pd.Series, n_splits: int = CV_FOLD
     out.insert(0, "repeat", np.arange(len(splits)) // n_splits)
     out.insert(1, "fold", np.arange(len(splits)) % n_splits)
     return out
+
+
+def per_class_metrics(y_true, y_pred, y_score, labels: list) -> pd.DataFrame:
+    """Compute sensitivity, specificity, precision, F1 and ROC-AUC for every class.
+
+    Parameters
+    ----------
+    y_true : array-like of shape (n_samples,)
+        The true class labels.
+    y_pred : array-like of shape (n_samples,)
+        The predicted class labels.
+    y_score : array-like of shape (n_samples, n_classes) or None
+        A score per class, columns in the order of ``labels``; None gives
+        NaN ROC-AUC.
+    labels : list
+        The classes, in order.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per class (index = ``labels``), columns ``sensitivity``,
+        ``specificity``, ``precision``, ``f1`` and ``roc_auc``.
+
+    Notes
+    -----
+    Each class is treated one-vs-rest: "this class" against the other two.
+    The macro averages of ``compute_metrics`` are the column means of this
+    table.
+    """
+    table = pd.DataFrame({
+        "sensitivity": recall_score(y_true, y_pred, labels=labels, average=None, zero_division=0),
+        "specificity": specificity_scores(y_true, y_pred, labels),
+        "precision": precision_score(y_true, y_pred, labels=labels, average=None, zero_division=0),
+        "f1": f1_score(y_true, y_pred, labels=labels, average=None, zero_division=0),
+    }, index=pd.Index(labels, name="class"))
+    if y_score is None:
+        table["roc_auc"] = np.nan
+    else:
+        y_true_arr, y_score_arr = np.asarray(y_true), np.asarray(y_score)
+        table["roc_auc"] = [roc_auc_score(y_true_arr == k, y_score_arr[:, i]) for i, k in enumerate(labels)]
+    return table
+
+
+def _fit_predict_split(pipeline, X: pd.DataFrame, y: pd.Series, train_idx, val_idx,
+                       labels: list) -> tuple:
+    """Fit a fresh copy of the pipeline on one training fold and predict its validation fold.
+
+    Parameters
+    ----------
+    pipeline : sklearn estimator or Pipeline
+        Unfitted model; it is cloned.
+    X : pd.DataFrame
+        All development features.
+    y : pd.Series
+        All development labels (plain strings).
+    train_idx, val_idx : array of int
+        Row positions of the training and validation folds.
+    labels : list
+        Class order.
+
+    Returns
+    -------
+    tuple of (pd.DataFrame, np.ndarray, np.ndarray, np.ndarray or None)
+        Per-class metrics of this fold (``per_class_metrics``), the
+        confusion matrix (rows = true class, columns = predicted, in
+        ``labels`` order), the predicted labels and the class scores of the
+        validation rows.
+
+    Notes
+    -----
+    Same fitting as ``_fit_and_score``; only the outputs differ.
+    """
+    model = clone(pipeline).fit(X.iloc[train_idx], y.iloc[train_idx])
+    X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
+    pred = model.predict(X_val)
+    score = class_scores(model, X_val, labels)
+    return (per_class_metrics(y_val, pred, score, labels),
+            confusion_matrix(y_val, pred, labels=labels), np.asarray(pred), score)
+
+
+def repeated_cv_per_class(pipeline, X: pd.DataFrame, y, n_splits: int = CV_FOLDS,
+                          n_repeats: int = CV_REPEATS, seed: int = SEED, labels: list = CLASS_ORDER,
+                          n_jobs: int = -1) -> dict:
+    """Repeated stratified k-fold CV with per-class metrics, confusion counts and predictions.
+
+    Parameters
+    ----------
+    pipeline : sklearn estimator or Pipeline
+        The unfitted model.
+    X : pd.DataFrame
+        Development features (never the hold-out test set).
+    y : array-like
+        Development labels; converted to plain strings.
+    n_splits : int, default CV_FOLDS (5)
+        Folds per repeat.
+    n_repeats : int, default CV_REPEATS (10)
+        Number of repeats.
+    seed : int, default SEED
+        Random state of the fold assignment: the same 50 splits as
+        ``repeated_cv``.
+    labels : list, default CLASS_ORDER
+        Class order.
+    n_jobs : int, default -1
+        CPU cores (-1 = all).
+
+    Returns
+    -------
+    dict
+        ``per_class``: DataFrame with one row per split and class
+        (``repeat``, ``fold``, ``class`` and the five metrics; 150 rows);
+        ``confusion``: DataFrame with one row per split and (true, predicted)
+        pair (``repeat``, ``fold``, ``true``, ``pred``, ``count``; 450 rows);
+        ``oof``: DataFrame of the out-of-fold predictions of the **first
+        repeat**, one row per development patient in the order of ``X``
+        (``pred`` and one ``score_<class>`` column per class).
+
+    Notes
+    -----
+    In one repeat every patient is in exactly one validation fold, so the
+    first repeat gives one honest (out-of-fold) prediction per patient; it
+    is used for error analysis. Keeping all ten repeats would multiply the
+    file size by ten for little gain.
+    """
+    y = pd.Series(np.asarray(y).astype(str), index=X.index)
+    cv = RepeatedStratifiedKFold(n_splits=n_splits, n_repeats=n_repeats, random_state=seed)
+    splits = list(cv.split(X, y))
+    outputs = Parallel(n_jobs=n_jobs)(
+        delayed(_fit_predict_split)(pipeline, X, y, tr, va, labels) for tr, va in splits
+    )
+    per_class, confusion = [], []
+    oof = pd.DataFrame(index=X.index, columns=["pred"] + [f"score_{c}" for c in labels], dtype=object)
+    for i, ((tr, va), (table, cm, pred, score)) in enumerate(zip(splits, outputs)):
+        repeat, fold = divmod(i, n_splits)
+        per_class.append(table.reset_index().assign(repeat=repeat, fold=fold))
+        for (a, t), (b, p) in [((a, t), (b, p)) for a, t in enumerate(labels) for b, p in enumerate(labels)]:
+            confusion.append({"repeat": repeat, "fold": fold, "true": t, "pred": p, "count": int(cm[a, b])})
+        if repeat == 0:                                   # first repeat: one prediction per patient
+            oof.iloc[va, 0] = pred
+            if score is not None:
+                oof.iloc[va, 1:] = score
+    per_class = pd.concat(per_class, ignore_index=True)
+    per_class = per_class[["repeat", "fold", "class", "sensitivity", "specificity", "precision", "f1", "roc_auc"]]
+    oof[[f"score_{c}" for c in labels]] = oof[[f"score_{c}" for c in labels]].astype(float)
+    return {"per_class": per_class, "confusion": pd.DataFrame(confusion), "oof": oof}
 
 
 def summarise(results: pd.DataFrame, metrics: list = METRICS, decimals: int = 3) -> pd.DataFrame:

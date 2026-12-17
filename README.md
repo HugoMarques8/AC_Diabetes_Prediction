@@ -52,15 +52,18 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── .venv/                    local virtual environment (not submitted)
 ├── Project_assignment_ML_2026_2027.pdf
 ├── data/
-│   └── raw/                  Kaggle download (diabetes_risk.csv, generate_dataset.py)
+│   ├── raw/                  Kaggle download (diabetes_risk.csv, generate_dataset.py)
+│   └── splits/holdout.csv    rows of the fixed hold-out test set (row number + label)
 ├── src/
 │   ├── config.py             SEED, paths, target and class order, feature groups (numeric/nominal/ordinal)
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
 │   ├── evaluate.py           metrics: per-class specificity, compute_metrics() (macro sensitivity/specificity/precision/F1, OvR ROC-AUC)
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
+│   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
-│   └── 01_eda.ipynb          Phase 1: exploratory data analysis (planned next: 02_features, 03_classification, 04_error_analysis)
+│   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
+│   └── 02_partitioning.ipynb Phase 2: hold-out split, preprocessing pipeline, evaluation framework
 ├── results/                  CSV logs of experiment runs
 ├── figures/                  figures for the report
 └── report/                   LaTeX report (LNCS)
@@ -70,7 +73,9 @@ Planned shared modules in `src/`:
 
 | File | Contents |
 |---|---|
-| `data.py` | (exists) loading; later also splitting and the preprocessing pipeline |
+| `data.py` | (exists) loading |
+| `split.py` | (exists) the hold-out test split |
+| `preprocess.py` | the preprocessing pipeline (Phase 2.2) |
 | `features.py` | Kruskal-Wallis, ROC-AUC and correlation ranking, PCA, LDA |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
 | `evaluate.py` | (exists) metrics, including specificity; later also repeated runs |
@@ -139,11 +144,19 @@ python src/download_data_set.py           # downloads into data/raw/ only if no 
 python src/download_data_set.py --force   # download again and overwrite
 ```
 
+Then create the hold-out test split, once (it is also committed in `data/splits/holdout.csv`):
+
+```bash
+python -m src.split                        # does nothing if the split file already exists
+```
+
 The script works from any directory. Kaggle credentials are not needed, because the dataset is public.
 
 ### 2. Run the analysis
 
-*To be filled in as the notebooks and scripts are written: run order, and which notebook produces which figure or table.*
+Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb`.
+
+*To be completed as more notebooks are written.*
 
 ---
 
@@ -220,7 +233,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Keep rare levels (gender Other 1 %, Vegan, Pescatarian) | Merging hides real levels; if the Bayes classifier is unstable, use its `reg_param` |
 | Scaling: `StandardScaler` inside the pipeline | Minimum Distance, kNN and SVM depend on distances; harmless for trees |
 | Redundant pairs to handle in the Phase 3 correlation filter: BMI–waist (r = 0.94) and fasting blood sugar–HbA1c (r = 0.91). Keep the stronger member of each pair (BMI, blood sugar) unless the experiments say otherwise | Each member is ~85 % predictable from the others (VIF 6–8). Duplicates make the covariance matrices of LDA and the Bayes classifier poorly conditioned |
-| *Split sizes and number of repeated runs* | *to decide in Phase 2* |
+| Hold-out test set: stratified 20 % (3,000 rows), `SEED`, saved in `data/splits/holdout.csv` and used only once, in Phase 5. Development set: the other 80 %, evaluated by stratified 5-fold CV repeated 10 times (50 splits) | One fixed test set gives an unbiased final estimate; repeated CV gives mean ± std and median [IQR] for comparing models without touching the test set. Checked in 2.1: same class mix, missing rates and feature distributions in both parts |
 
 ## Progress
 
@@ -228,7 +241,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
-| 2 · Data partitioning | ⬜ |
+| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split done |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
@@ -269,6 +282,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.7: missing-data cells (patterns, missing rate by group with tests, informativeness within age/gender, handling options); figure `eda_missingness.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.8: sanity-check cells (minimal pipeline, shallow trees with rules, depth sweep, Bayes-optimal oracle re-written from the generator's formula); figures `eda_shallow_tree.png`, `eda_tree_depth.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.9: comparison of the EDA findings with the generator script, final preprocessing decisions, Phase 1 conclusions and draft of report §3.1 | |
+| Claude (Anthropic), in Claude Code | Phase 2.1: `src/split.py` (fixed stratified hold-out split), split constants in `src/config.py`, `02_partitioning.ipynb` with checks that the two parts are alike | |
 
 ## References
 

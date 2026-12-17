@@ -18,6 +18,13 @@ RAW_DIR = ROOT / "data" / "raw"
 RAW_CSV = RAW_DIR / "diabetes_risk.csv"
 FIGURES_DIR = ROOT / "figures"
 RESULTS_DIR = ROOT / "results"
+SPLITS_DIR = ROOT / "data" / "splits"
+HOLDOUT_CSV = SPLITS_DIR / "holdout.csv"  # rows of the hold-out test set (Phase 2)
+
+# --- Partitioning (Phase 2) ---------------------------------------------------
+TEST_SIZE = 0.2   # share of rows in the hold-out test set
+CV_FOLDS = 5      # stratified folds per cross-validation repeat
+CV_REPEATS = 10   # repeats of the k-fold CV, each with a different shuffle
 
 # --- Target ------------------------------------------------------------------
 TARGET = "diabetes_risk"

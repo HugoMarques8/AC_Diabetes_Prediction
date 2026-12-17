@@ -236,6 +236,8 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Keep rare levels (gender Other 1 %, Vegan, Pescatarian) | Merging hides real levels; if the Bayes classifier is unstable, use its `reg_param` |
 | Scaling: `StandardScaler` inside the pipeline | Minimum Distance, kNN and SVM depend on distances; harmless for trees |
 | Correlation filter (\|r\| > 0.9, keep the better-ranked column) is **not** used by default; it is kept only as one feature set in the Phase 3 grid. Waist can be dropped at no cost; HbA1c must stay | 3.2: the filter drops HbA1c and waist; it improves covariance conditioning tenfold but costs LDA and QDA about 0.02 macro-F1 (p < 0.001). Dropping waist alone changes nothing; dropping HbA1c alone causes the whole loss, because its part not shared with blood sugar carries label information (it enters the generator's score directly) |
+| PCA runs on the 20 scaled columns, re-fitted in each training fold; k is compared by the 95 %-variance rule (k = 17) and Kaiser (k = 8), and over the full range in 3.5 | 3.3: the variance is spread out (PC1 16.5 %), only PC1–PC3 separate the classes, and LDA on PCA-8 is not measurably worse than on all 20 columns (−0.003, p = 0.53) |
+| LDA reduction to 2 components (C − 1) is a candidate feature set for every classifier in Phase 4, re-fitted in each training fold | 3.4: LD1 carries 98.7 % of the class separation and matches the generator's risk score; on LDA-2, kNN (k = 15) improves from 0.640 to 0.728 macro-F1 and QDA from 0.711 to 0.745 (both p < 0.001) |
 | Hold-out test set: stratified 20 % (3,000 rows), `SEED`, saved in `data/splits/holdout.csv` and used only once, in Phase 5. Development set: the other 80 %, evaluated by stratified 5-fold CV repeated 10 times (50 splits) | One fixed test set gives an unbiased final estimate; repeated CV gives mean ± std and median [IQR] for comparing models without touching the test set. Checked in 2.1: same class mix, missing rates and feature distributions in both parts |
 | Compare models with the Nadeau–Bengio corrected paired t-test on the same 50 CV splits (macro-F1, ROC-AUC); a difference below ~0.01 macro-F1 or with p ≥ 0.05 is a tie, and between tied models the simpler one is preferred | 2.4: one model's macro-F1 varies by ±0.012 across splits, and the smallest significant difference is 0.009–0.013; a plain t-test over overlapping folds is far too optimistic (t ≈ 7–9 instead of 2–2.5) |
 | Feature selection works on the 20 model columns (each one-hot column ranked on its own), and every selector is an sklearn step re-fitted inside each training fold | Simple and fits the pipeline; fitting selectors on all the development rows would let validation rows choose the features (selection bias) |
@@ -248,7 +250,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
 | 2 · Data partitioning | ✅ hold-out split, preprocessing pipeline, evaluation protocol, variance of CV scores (`notebooks/02_partitioning.ipynb`) |
-| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking, 3.2 correlation filter done |
+| 3 · Feature selection and reduction | 🔄 in progress: 3.1 feature ranking, 3.2 correlation filter, 3.3 PCA, 3.4 LDA reduction done |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
 | 6 · Report | ⬜ |
@@ -294,6 +296,8 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 2.4: `corrected_paired_ttest` in `src/evaluate.py`, CV-variance analysis of three trees with figure `split_cv_spread.png`, model-comparison rules, Phase 2 conclusions | |
 | Claude (Anthropic), in Claude Code | Phase 3.1: `src/features.py` (Kruskal-Wallis and AUC scores, `SelectTopK`), pandas output through `make_model_pipeline`, `03_features.ipynb` with rankings, stability over folds and figure `feat_ranking.png` | |
 | Claude (Anthropic), in Claude Code | Phase 3.2: `CorrelationFilter` in `src/features.py`, notebook checks (pairs, thresholds, fold stability, covariance conditioning, LDA/QDA with and without the filter, drop-one-column test) | |
+| Claude (Anthropic), in Claude Code | Phase 3.3: PCA cells in `03_features.ipynb` (explained variance, k by 95 % and Kaiser, loadings, class separation per component, LDA on PCA-k), figure `feat_pca_variance.png` | |
+| Claude (Anthropic), in Claude Code | Phase 3.4: LDA-reduction cells in `03_features.ipynb` (separation per direction, structure correlations, 2-D projection, kNN and QDA on LDA-2), figure `feat_lda_projection.png` | |
 
 ## References
 

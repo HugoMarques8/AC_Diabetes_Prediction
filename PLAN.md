@@ -59,7 +59,7 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 
 - [X] **Stratified hold-out test set** (about 20 %) that is used only once, at the very end.
 - [ ] The remaining 80 % is split into train and validation: **stratified k-fold CV** (k = 5) for model and hyperparameter selection.
-- [ ] Put all preprocessing (scaler, feature selection, PCA/LDA) **inside an sklearn `Pipeline`**, so it is fitted on each training fold only and no information leaks.
+- [X] Put all preprocessing (scaler, feature selection, PCA/LDA) **inside an sklearn `Pipeline`**, so it is fitted on each training fold only and no information leaks.
 - [ ] Repeated runs: N ≥ 10 different seeds (repeated stratified splits). Report mean ± std and median [IQR].
 
 ## Phase 3 — Feature selection and reduction (§3.3)

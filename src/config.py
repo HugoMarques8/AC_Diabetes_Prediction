@@ -54,6 +54,23 @@ NOMINAL = [
     "smoking_status",
 ]
 
+# Levels of the nominal features kept for modelling (city is dropped, see README).
+# The FIRST level of each list is the reference level that k-1 one-hot coding
+# drops; it is the most frequent level, so each dummy reads "compared with the
+# usual patient".
+NOMINAL_LEVELS = {
+    "gender": ["Male", "Female", "Other"],
+    "family_history_diabetes": ["No", "Yes"],
+    "diet_type": ["Non-Vegetarian", "Vegetarian", "Pescatarian", "Vegan"],
+    "smoking_status": ["Never", "Current", "Former"],
+}
+
+# Features removed before modelling (1.9: city has no signal of its own).
+DROP_FOR_MODEL = ["city"]
+
+# Right-skewed features that the optional log transform applies to (1.3).
+LOG_FEATURES = ["fasting_blood_sugar", "hba1c_level"]
+
 # Categorical features with a natural order, each listed lowest to highest.
 ORDINAL = {
     "physical_activity_level": ["Sedentary", "Moderate", "Active"],

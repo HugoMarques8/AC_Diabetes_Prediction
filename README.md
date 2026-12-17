@@ -55,11 +55,12 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 │   ├── raw/                  Kaggle download (diabetes_risk.csv, generate_dataset.py)
 │   └── splits/holdout.csv    rows of the fixed hold-out test set (row number + label)
 ├── src/
-│   ├── config.py             SEED, paths, target and class order, feature groups (numeric/nominal/ordinal)
+│   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
 │   ├── evaluate.py           metrics: per-class specificity, compute_metrics() (macro sensitivity/specificity/precision/F1, OvR ROC-AUC)
 │   ├── plotting.py           plot style, class colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
+│   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
 │   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
@@ -75,7 +76,7 @@ Planned shared modules in `src/`:
 |---|---|
 | `data.py` | (exists) loading |
 | `split.py` | (exists) the hold-out test split |
-| `preprocess.py` | the preprocessing pipeline (Phase 2.2) |
+| `preprocess.py` | (exists) the preprocessing pipeline |
 | `features.py` | Kruskal-Wallis, ROC-AUC and correlation ranking, PCA, LDA |
 | `classifiers.py` | the classifiers, including a hand-written Minimum Distance (Euclidean and Mahalanobis) |
 | `evaluate.py` | (exists) metrics, including specificity; later also repeated runs |
@@ -241,7 +242,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
 | 1 · Exploratory data analysis | ✅ data quality, target, numeric and categorical features, features vs target, feature relations, missing data, shortcut check and ceiling, conclusions (`notebooks/01_eda.ipynb`) |
-| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split done |
+| 2 · Data partitioning | 🔄 in progress: 2.1 hold-out split, 2.2 preprocessing pipeline done |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
 | 5 · Performance and causality | ⬜ |
@@ -283,6 +284,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.8: sanity-check cells (minimal pipeline, shallow trees with rules, depth sweep, Bayes-optimal oracle re-written from the generator's formula); figures `eda_shallow_tree.png`, `eda_tree_depth.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.9: comparison of the EDA findings with the generator script, final preprocessing decisions, Phase 1 conclusions and draft of report §3.1 | |
 | Claude (Anthropic), in Claude Code | Phase 2.1: `src/split.py` (fixed stratified hold-out split), split constants in `src/config.py`, `02_partitioning.ipynb` with checks that the two parts are alike | |
+| Claude (Anthropic), in Claude Code | Phase 2.2: `src/preprocess.py` (preprocessing pipeline from the EDA decisions), nominal levels / log features in `src/config.py`, notebook checks (columns, leakage, rare levels, log option) | |
 
 ## References
 

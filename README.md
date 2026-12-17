@@ -202,7 +202,8 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Keep the numeric outliers (no clipping or removal) | They are plausible tail values, and the most extreme patients are all High risk, so the tails carry information |
 | `log` of fasting blood sugar (and HbA1c) is a candidate transform, tested in Phase 3/4 | It removes most of the skew (FBS skew 0.85 → −0.03), which helps the Gaussian classifiers (LDA, Bayes) |
 | *Missing-value strategy* | *to decide in the EDA* |
-| *Categorical encoding* | *to decide in 1.9.* Options from 1.4: one-hot nominal features (k or k−1 columns), integer codes for ordinal ones. City: one-hot (42 columns in total) vs grouped (26) vs dropped (24); 1.5 found only a negligible association with risk (Cramér's V = 0.042), so dropping is the leading option. Rare levels (gender Other 1 %, Vegan/Pescatarian, 10 small cities): keep, merge into "Other", or rely on `reg_param` for the Bayes classifier |
+| *Categorical encoding* | *to decide in 1.9.* Options from 1.4: one-hot nominal features (k or k−1 columns), integer codes for ordinal ones. City: one-hot (42 columns in total) vs grouped (26) vs dropped (24); 1.5 found only a negligible association with risk (Cramér's V = 0.042), and 1.6 showed it is at noise level once stress or blood sugar is held fixed. City only encodes stress and income, so **dropping it is recommended**. Rare levels (gender Other 1 %, Vegan/Pescatarian, 10 small cities): keep, merge into "Other", or rely on `reg_param` for the Bayes classifier |
+| Redundant pairs to handle in the Phase 3 correlation filter: BMI–waist (r = 0.94) and fasting blood sugar–HbA1c (r = 0.91). Keep the stronger member of each pair (BMI, blood sugar) unless the experiments say otherwise | Each member is ~85 % predictable from the others (VIF 6–8). Duplicates make the covariance matrices of LDA and the Bayes classifier poorly conditioned |
 | *Split sizes and number of repeated runs* | *to decide in Phase 2* |
 
 ## Progress
@@ -210,7 +211,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Phase | Status |
 |---|---|
 | 0 · Setup | ✅ folders, dataset download, `requirements.txt` |
-| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features, 1.4 categorical features, 1.5 features vs target done |
+| 1 · Exploratory data analysis | 🔄 in progress: 1.0 setup code, 1.1 data quality, 1.2 target, 1.3 numeric features, 1.4 categorical features, 1.5 features vs target, 1.6 feature relations done |
 | 2 · Data partitioning | ⬜ |
 | 3 · Feature selection and reduction | ⬜ |
 | 4 · Classification | ⬜ |
@@ -248,6 +249,7 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 1.3: numeric-feature cells (distributions, outliers, normality, log check, ties, edge artefacts); figures `eda_numeric_hist/box/qq.png`; figures switched from PDF to PNG | |
 | Claude (Anthropic), in Claude Code | Phase 1.4: categorical-feature cells (level counts, rare levels by class, city, encoding dimensions); figure `eda_categorical_counts.png` | |
 | Claude (Anthropic), in Claude Code | Phase 1.5: feature-vs-target cells (per-class boxplots and medians, Kruskal-Wallis with ε², stacked class mix, χ² with Cramér's V, combined ranking); figures `eda_numeric_by_class.png`, `eda_categorical_by_class.png`, `eda_effect_sizes.png` | |
+| Claude (Anthropic), in Claude Code | Phase 1.6: feature-relation cells (Pearson/Spearman heatmaps, key-pair scatter plots, VIF, Cramér's V matrix, proxy checks with noise reference); figures `eda_correlation.png`, `eda_key_pairs.png`, `eda_cramers_v.png` | |
 
 ## References
 

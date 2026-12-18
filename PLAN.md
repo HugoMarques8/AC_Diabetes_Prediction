@@ -118,8 +118,8 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 
 ## Phase 7 — Code clean-up and submission (Thu 17 Dec, deadline Fri 18)
 
-- [ ] Clean code with a README that says how to reproduce the results, plus `requirements.txt`, fixed seeds and the GenAI disclosure headers.
-- [ ] Proofread the report, check the page limit and check every figure is readable.
+- [x] Clean code with a README that says how to reproduce the results, plus `requirements.txt`, fixed seeds and the GenAI disclosure headers.
+- [x] Proofread the report, check the page limit and check every figure is readable.
 - [ ] Submit the PDF and the code.
 
 ---

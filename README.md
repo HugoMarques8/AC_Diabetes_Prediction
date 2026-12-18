@@ -220,7 +220,7 @@ The non-obvious choices, with the reason for each (numbers in the reasons refer 
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
 | 5 · Performance and causality | ✅ per-class performance across runs, error analysis, iterations, causality and interpretation, hold-out evaluation, conclusions (`notebooks/05_performance.ipynb`) |
 | 6 · Report | ✅ LNCS report, 10 pages of text plus references (`report/HugoMarquesAC2627.pdf`) |
-| 7 · Clean-up and submission | 🔄 in progress: 7.1 code audit and clean-up, 7.2 final README, 7.3 report proofread done |
+| 7 · Clean-up and submission | ✅ code audited, README final, report proofread, submission package built and checked |
 
 ## Results
 

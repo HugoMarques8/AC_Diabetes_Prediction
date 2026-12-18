@@ -65,9 +65,6 @@ NOMINAL_LEVELS = {
     "smoking_status": ["Never", "Current", "Former"],
 }
 
-# Features removed before modelling (1.9: city has no signal of its own).
-DROP_FOR_MODEL = ["city"]
-
 # Right-skewed features that the optional log transform applies to (1.3).
 LOG_FEATURES = ["fasting_blood_sugar", "hba1c_level"]
 

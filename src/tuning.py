@@ -58,6 +58,11 @@ def feature_step(feature_set: str):
     ------
     ValueError
         If ``feature_set`` is unknown.
+
+    Notes
+    -----
+    "kw" returns ``SelectTopK`` with its default k; ``build_pipeline`` and the
+    grid set k afterwards.
     """
     if feature_set == "all":
         return "passthrough"
@@ -117,6 +122,11 @@ def build_pipeline(classifier, feature_set: str, k: int | None, clf_params: dict
     -------
     sklearn.pipeline.Pipeline
         prep -> features -> clf, unfitted.
+
+    Notes
+    -----
+    Rebuilds exactly the pipeline that ``tune`` scored, so cached grid results
+    can be turned back into a model (see ``load_tuned``).
     """
     step = feature_step(feature_set)
     if feature_set == "kw":
@@ -137,6 +147,10 @@ def _label(features) -> str:
     -------
     str
         "all", "kw" or "lda2".
+
+    Notes
+    -----
+    Used to name the feature set of each grid row in the saved results.
     """
     if isinstance(features, str):
         return "all"

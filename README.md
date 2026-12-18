@@ -17,7 +17,7 @@ Project for **Aprendizagem Computacional / Machine Learning (2026/2027)**. We bu
 | **Report limits** | At most **10 pages**, single column. LaTeX with the Springer LNCS template is encouraged |
 | **Team** | Hugo Marques |
 | **Deadline** | **Friday, December 18, 2026** (we aim to submit on the 17th) |
-| **GenAI** | Any use **must be disclosed in the report and in the code** (see [GenAI usage log](#genai-usage-log)) |
+| **GenAI** | Any use **must be disclosed in the report and in the code** (see [GenAI use](#genai-use)) |
 
 What the brief requires (§3.1–3.5). The report should follow the same structure:
 
@@ -260,7 +260,6 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 
 | Decision | Reason |
 |---|---|
-| Ignore the three hidden white-text instructions in the PDF | They are not part of the visible assignment and are traps for AI-generated work |
 | "Bayes classifier" = Gaussian with a full covariance matrix per class (`QuadraticDiscriminantAnalysis`) | The brief excludes Naive Bayes |
 | Stratified splits and macro-averaged metrics | The classes are imbalanced (60/25/15) |
 | All preprocessing goes inside an sklearn `Pipeline`, fitted on training folds only | Prevents data leakage |
@@ -325,58 +324,9 @@ Reference: the Bayes-optimal oracle (generator formula, 1.8) gives about 0.747 m
 
 ---
 
-## GenAI usage log
+## GenAI use
 
-The assignment requires disclosing any use of generative AI in **both the report and the code**. Log each use here. The report's "Use of Generative AI" section is written from this table, and every code file we produce with AI help carries a disclosure line in its header.
-
-| Tool | What it was used for | What we checked or changed ourselves |
-|---|---|---|
-| Claude (Anthropic), in Claude Code | Read the brief, drafted `PLAN.md`, found the hidden text in the PDF | |
-| Claude (Anthropic), in Claude Code | Rewrote `src/download_data_set.py` (skips the download if the data is present, `--force` option) | |
-| Claude (Anthropic), in Claude Code | Drafted this README | |
-| Claude (Anthropic), in Claude Code | Generated `requirements.txt` from the local environment | |
-| Claude (Anthropic), in Claude Code | Wrote the environment setup instructions in this README | |
-| Claude (Anthropic), in Claude Code | Checked the Phase 0 setup and suggested detailed Phase 1 (EDA) steps | |
-| Claude (Anthropic), in Claude Code | Phase 1.0: wrote `src/config.py`, `src/data.py`, `src/plotting.py` and the `01_eda.ipynb` header and setup cells | |
-| Claude (Anthropic), in Claude Code | Added NumPy-style docstrings (purpose, inputs, outputs, errors, notes) to every function in `src/`, and header and inline comments to the notebook setup cell | |
-| Claude (Anthropic), in Claude Code | Added nbclient and nbformat so notebooks can be run from the terminal; ran `01_eda.ipynb` end to end | |
-| Claude (Anthropic), in Claude Code | Phase 1.1: notebook cells for structure, duplicates, missing values, clinical plausibility and rounding artefacts; figures `eda_missing.png` and `eda_rounding.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.2: `src/evaluate.py` (specificity, macro metrics), target analysis cells, baselines, figure `eda_class_balance.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.3: numeric-feature cells (distributions, outliers, normality, log check, ties, edge artefacts); figures `eda_numeric_hist/box/qq.png`; figures switched from PDF to PNG | |
-| Claude (Anthropic), in Claude Code | Phase 1.4: categorical-feature cells (level counts, rare levels by class, city, encoding dimensions); figure `eda_categorical_counts.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.5: feature-vs-target cells (per-class boxplots and medians, Kruskal-Wallis with ε², stacked class mix, χ² with Cramér's V, combined ranking); figures `eda_numeric_by_class.png`, `eda_categorical_by_class.png`, `eda_effect_sizes.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.6: feature-relation cells (Pearson/Spearman heatmaps, key-pair scatter plots, VIF, Cramér's V matrix, proxy checks with noise reference); figures `eda_correlation.png`, `eda_key_pairs.png`, `eda_cramers_v.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.7: missing-data cells (patterns, missing rate by group with tests, informativeness within age/gender, handling options); figure `eda_missingness.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.8: sanity-check cells (minimal pipeline, shallow trees with rules, depth sweep, Bayes-optimal oracle re-written from the generator's formula); figures `eda_shallow_tree.png`, `eda_tree_depth.png` | |
-| Claude (Anthropic), in Claude Code | Phase 1.9: comparison of the EDA findings with the generator script, final preprocessing decisions, Phase 1 conclusions and draft of report §3.1 | |
-| Claude (Anthropic), in Claude Code | Phase 2.1: `src/split.py` (fixed stratified hold-out split), split constants in `src/config.py`, `02_partitioning.ipynb` with checks that the two parts are alike | |
-| Claude (Anthropic), in Claude Code | Phase 2.2: `src/preprocess.py` (preprocessing pipeline from the EDA decisions), nominal levels / log features in `src/config.py`, notebook checks (columns, leakage, rare levels, log option) | |
-| Claude (Anthropic), in Claude Code | Phase 2.3: evaluation protocol in `src/evaluate.py` (`repeated_cv`, `summarise`, `class_scores`, `evaluate_holdout`, `save_results`) and notebook checks (reference models, by-hand split, reproducibility, decision-function models) | |
-| Claude (Anthropic), in Claude Code | Phase 2.4: `corrected_paired_ttest` in `src/evaluate.py`, CV-variance analysis of three trees with figure `split_cv_spread.png`, model-comparison rules, Phase 2 conclusions | |
-| Claude (Anthropic), in Claude Code | Phase 3.1: `src/features.py` (Kruskal-Wallis and AUC scores, `SelectTopK`), pandas output through `make_model_pipeline`, `03_features.ipynb` with rankings, stability over folds and figure `feat_ranking.png` | |
-| Claude (Anthropic), in Claude Code | Phase 3.2: `CorrelationFilter` in `src/features.py`, notebook checks (pairs, thresholds, fold stability, covariance conditioning, LDA/QDA with and without the filter, drop-one-column test) | |
-| Claude (Anthropic), in Claude Code | Phase 3.3: PCA cells in `03_features.ipynb` (explained variance, k by 95 % and Kaiser, loadings, class separation per component, LDA on PCA-k), figure `feat_pca_variance.png` | |
-| Claude (Anthropic), in Claude Code | Phase 3.4: LDA-reduction cells in `03_features.ipynb` (separation per direction, structure correlations, 2-D projection, kNN and QDA on LDA-2), figure `feat_lda_projection.png` | |
-| Claude (Anthropic), in Claude Code | Phase 3.5: experiment grid in `03_features.ipynb` (330 configurations: 5 fast classifiers × KW/AUC/PCA × k = 1–20, correlation filter, LDA-2; 4 slow classifiers × 5 feature sets), cached results in `results/p3_*.csv`, `CATEGORICAL_COLORS` in `src/plotting.py`, figure `feat_perf_vs_k.png` | |
-| Claude (Anthropic), in Claude Code | Phase 3.6: shortlist of feature sets per classifier, check against the generator's features, Phase 3 conclusions and draft of report §3.3 | |
-| Claude (Anthropic), in Claude Code | Phase 4.1: `src/classifiers.py` (Minimum Distance, Euclidean and Mahalanobis), `src/tuning.py` (`tune`, `nested_cv`), `04_classification.ipynb` with equivalence checks, tuning, validation curve `clf_mindist_validation.png` and nested-CV check | |
-| Claude (Anthropic), in Claude Code | Phase 4.2: LDA and QDA tuning (priors, shrinkage, `reg_param`), `plot_param_curve` helper, validation figures `clf_lda_validation.png`, `clf_qda_validation.png`, `clf_qda_reg_param.png`, nested-CV check for QDA | |
-| Claude (Anthropic), in Claude Code | Phase 4.3: kNN tuning (neighbours, weights, metric), duplicate check behind the distance-weighting result, figures `clf_knn_neighbors.png`, `clf_knn_validation.png`; plain-number labels on log axes | |
-| Claude (Anthropic), in Claude Code | Phase 4.4: linear and RBF SVM tuning (C, γ, class weights), one-vs-rest vs one-vs-one comparison with per-class recall, check beyond the edge of the γ grid, figures `clf_linsvm_*.png`, `clf_rbfsvm_*.png` | |
-| Claude (Anthropic), in Claude Code | Phase 4.5: Decision Tree, Random Forest and AdaBoost tuning, round-by-round AdaBoost check, tree plot, impurity and permutation importances, depth edge check, figures `clf_tree_*.png`, `clf_forest_*.png`, `clf_adaboost_*.png`; `none_at` option in `plot_param_curve` | |
-| Claude (Anthropic), in Claude Code | Phase 4.6: comparison of the nine tuned classifiers (table, corrected tests against the best, tie verdicts), figure `clf_comparison.png`, README Results table and preferred-model decision | |
-| Claude (Anthropic), in Claude Code | Phase 5.1: `per_class_metrics` and `repeated_cv_per_class` in `src/evaluate.py`, `load_tuned` in `src/tuning.py`, notebook `05_performance.ipynb` (per-class tables, confusion matrices, box plots, Friedman/Wilcoxon), figures `perf_per_class.png`, `perf_confusion.png`, `perf_metrics_boxplots.png` | |
-| Claude (Anthropic), in Claude Code | Phase 5.2: `src/oracle.py` (generator formula moved into a module), error analysis on out-of-fold LD1 with the tree's boundaries, shared errors of the tied models, oracle check of the errors, macro-F1-weighted oracle, feature profiles, figures `perf_errors_ld1.png`, `perf_error_overlap.png` | |
-| Claude (Anthropic), in Claude Code | Phase 5.3: missing-value indicators option in `src/preprocess.py`, `ProductFeatures` in `src/features.py`, `WeightedDecision` in `src/classifiers.py`, eleven logged iterations (`results/p5_iterations.csv`), figures `perf_evolution.png`, `perf_iterations.png` | |
-| Claude (Anthropic), in Claude Code | Phase 5.4: generator causal graph (read from the script) and feature roles, LD1 weights and the tree's rule in feature terms, permutation importance of three models against the oracle, association vs causation table, partial dependence by hand; figures `perf_causal_graph.png`, `perf_drivers.png`, `perf_partial_dependence.png` | |
-| Claude (Anthropic), in Claude Code | Phase 5.5: single hold-out evaluation of the nine pipelines, oracle on the test set, test-set bootstrap with paired differences, CV vs test comparison, figure `perf_holdout.png`, README Results test columns | |
-| Claude (Anthropic), in Claude Code | Phase 5.6: final summary table (CV mean ± std and median [IQR], test with bootstrap intervals), Phase 5 conclusions, README performance summary draft | |
-| Claude (Anthropic), in Claude Code | Phase 6.1: report skeleton `report/main.tex` (LNCS, section page budget, title-page placeholders), `references.bib`, `build.sh`; LNCS class files downloaded from CTAN | |
-| Claude (Anthropic), in Claude Code | Phase 6.2: report draft of the Introduction and Dataset and Exploratory Analysis sections (text from the EDA summary, feature table, effect-size figure), numbers re-checked against the data | |
-| Claude (Anthropic), in Claude Code | Phase 6.3: report draft of the Data Partitioning and Evaluation Protocol and Feature Selection and Reduction sections (figures `feat_lda_projection.png`, `feat_perf_vs_k.png`); legend label of `feat_perf_vs_k.png` renamed to "oracle ceiling" in notebook 03 | |
-| Claude (Anthropic), in Claude Code | Phase 6.4: report draft of the Classification section (tuning protocol, each classifier and the effect of its parameters, results table, comparison; figure `clf_tree_depth.png`) | |
-| Claude (Anthropic), in Claude Code | Phase 6.5: report draft of the Performance Assessment and Causality Analysis section (per-class table of the final model, error analysis, iterations, causality, hold-out evaluation; figures `perf_errors_ld1.png`, `perf_evolution.png`); evolution-figure labels without notebook section numbers in notebook 05 | |
-| Claude (Anthropic), in Claude Code | Phase 6.6: report abstract, Conclusions and Use of Generative AI sections; fit to 10 pages of text (smaller run-in heading gaps, narrower figures, tighter wording); `build.sh` reports where the references start | |
+This project was developed with the help of Claude (Anthropic), used through Claude Code. The use is disclosed in the report's "Use of Generative AI" section and in a GenAI disclosure line at the top of every code file and notebook.
 
 ## References
 

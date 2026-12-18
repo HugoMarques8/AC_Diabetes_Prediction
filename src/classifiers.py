@@ -63,6 +63,22 @@ class MinimumDistanceClassifier(ClassifierMixin, BaseEstimator):
     """
 
     def __init__(self, metric: str = "euclidean"):
+        """Store the settings (sklearn convention: no work in ``__init__``).
+
+        Parameters
+        ----------
+        metric : {"euclidean", "mahalanobis"}, default "euclidean"
+            Distance used to find the nearest class mean.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        Validation happens in ``fit``, so ``set_params`` and ``clone`` work as
+        sklearn expects.
+        """
         self.metric = metric
 
     def fit(self, X, y):
@@ -84,6 +100,11 @@ class MinimumDistanceClassifier(ClassifierMixin, BaseEstimator):
         ------
         ValueError
             If ``metric`` is not "euclidean" or "mahalanobis".
+
+        Notes
+        -----
+        The Mahalanobis covariance is pooled within classes (divided by n - C), and
+        its pseudo-inverse is used so a singular matrix does not fail.
         """
         if self.metric not in ("euclidean", "mahalanobis"):
             raise ValueError(f"metric must be 'euclidean' or 'mahalanobis', not {self.metric!r}")
@@ -109,6 +130,11 @@ class MinimumDistanceClassifier(ClassifierMixin, BaseEstimator):
         -------
         np.ndarray of shape (n_samples, n_classes)
             Columns in ``classes_`` order; the largest value is the nearest class.
+
+        Notes
+        -----
+        These raw scores rank classes within one sample but not samples against
+        each other; use ``predict_proba`` for ROC-AUC (see the class Notes).
         """
         check_is_fitted(self, "means_")
         X = np.asarray(X, dtype=float)
@@ -154,6 +180,10 @@ class MinimumDistanceClassifier(ClassifierMixin, BaseEstimator):
         -------
         np.ndarray of shape (n_samples,)
             Predicted class labels.
+
+        Notes
+        -----
+        Equivalent to the argmax of ``decision_function``; class sizes are ignored.
         """
         return self.classes_[self.decision_function(X).argmax(axis=1)]
 
@@ -198,6 +228,30 @@ class WeightedDecision(ClassifierMixin, BaseEstimator):
 
     def __init__(self, estimator, weighted=("Moderate", "High"), grid=None, cv: int = 5,
                  random_state: int = 0):
+        """Store the settings (sklearn convention: no work in ``__init__``).
+
+        Parameters
+        ----------
+        estimator : sklearn classifier with ``predict_proba``
+            Base classifier (cloned in ``fit``).
+        weighted : sequence of str, default ("Moderate", "High")
+            Classes whose weight is tuned.
+        grid : sequence of float or None, default None
+            Candidate weights; None means 0.6, 0.65, ..., 2.0.
+        cv : int, default 5
+            Folds of the inner cross-validation.
+        random_state : int, default 0
+            Seed of the inner folds.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        The default grid is built in ``fit``, so the stored ``grid`` stays None
+        and cloning keeps the parameters unchanged.
+        """
         self.estimator = estimator
         self.weighted = weighted
         self.grid = grid
@@ -218,6 +272,12 @@ class WeightedDecision(ClassifierMixin, BaseEstimator):
         -------
         WeightedDecision
             self.
+
+        Notes
+        -----
+        The weights are searched on a grid over out-of-fold probabilities of the
+        training data (inner CV), maximising macro-F1; the base classifier is then
+        refitted on all of the training data.
         """
         y = np.asarray(y)
         grid = np.round(np.arange(0.6, 2.0001, 0.05), 2) if self.grid is None else np.asarray(self.grid)
@@ -249,6 +309,10 @@ class WeightedDecision(ClassifierMixin, BaseEstimator):
         -------
         np.ndarray of shape (n_samples, n_classes)
             Columns in ``classes_`` order.
+
+        Notes
+        -----
+        Unchanged probabilities keep the ROC-AUC of the base classifier.
         """
         check_is_fitted(self, "estimator_")
         return self.estimator_.predict_proba(X)
@@ -265,6 +329,10 @@ class WeightedDecision(ClassifierMixin, BaseEstimator):
         -------
         np.ndarray
             Predicted labels.
+
+        Notes
+        -----
+        With all weights equal to 1 this is the base classifier's prediction.
         """
         w = np.array([self.weights_[c] for c in self.classes_])
         return self.classes_[(self.predict_proba(X) * w).argmax(axis=1)]

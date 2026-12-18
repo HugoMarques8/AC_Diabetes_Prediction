@@ -131,6 +131,23 @@ class SelectTopK(SelectorMixin, BaseEstimator):
     """
 
     def __init__(self, method: str = "kw", k: int = 5):
+        """Store the settings (sklearn convention: no work in ``__init__``).
+
+        Parameters
+        ----------
+        method : {"kw", "auc"}, default "kw"
+            Ranking score.
+        k : int, default 5
+            Number of columns to keep.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        ``method`` is validated in ``fit``.
+        """
         self.method = method
         self.k = k
 
@@ -153,6 +170,11 @@ class SelectTopK(SelectorMixin, BaseEstimator):
         ------
         ValueError
             If ``method`` is not "kw" or "auc".
+
+        Notes
+        -----
+        Fitted inside a pipeline it sees only the training fold, so the ranking
+        never uses validation rows.
         """
         X = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X).add_prefix("x")
         if self.method == "kw":
@@ -176,6 +198,10 @@ class SelectTopK(SelectorMixin, BaseEstimator):
         -------
         np.ndarray of bool, shape (n_features_in_,)
             True for the columns kept by ``fit``.
+
+        Notes
+        -----
+        Called by ``SelectorMixin.transform`` and ``get_feature_names_out``.
         """
         mask = np.zeros(self.n_features_in_, dtype=bool)
         mask[self._keep] = True
@@ -214,6 +240,23 @@ class CorrelationFilter(SelectorMixin, BaseEstimator):
     """
 
     def __init__(self, threshold: float = 0.9, method: str = "kw"):
+        """Store the settings (sklearn convention: no work in ``__init__``).
+
+        Parameters
+        ----------
+        threshold : float, default 0.9
+            Absolute correlation above which a pair is redundant.
+        method : {"kw", "auc"}, default "kw"
+            Ranking score that decides which column of a pair is kept.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        ``method`` is validated in ``fit``.
+        """
         self.threshold = threshold
         self.method = method
 
@@ -236,6 +279,10 @@ class CorrelationFilter(SelectorMixin, BaseEstimator):
         ------
         ValueError
             If ``method`` is not "kw" or "auc".
+
+        Notes
+        -----
+        Correlations and scores both come from the training data passed here.
         """
         X = X if isinstance(X, pd.DataFrame) else pd.DataFrame(X).add_prefix("x")
         if self.method == "kw":
@@ -266,6 +313,10 @@ class CorrelationFilter(SelectorMixin, BaseEstimator):
         -------
         np.ndarray of bool, shape (n_features_in_,)
             True for the columns kept by ``fit``.
+
+        Notes
+        -----
+        Called by ``SelectorMixin.transform`` and ``get_feature_names_out``.
         """
         return self._mask
 
@@ -294,6 +345,21 @@ class ProductFeatures(TransformerMixin, BaseEstimator):
     """
 
     def __init__(self, columns: list):
+        """Store the settings (sklearn convention: no work in ``__init__``).
+
+        Parameters
+        ----------
+        columns : list of str
+            Names of the columns to combine.
+
+        Returns
+        -------
+        None
+
+        Notes
+        -----
+        The names are checked against the data in ``fit``.
+        """
         self.columns = columns
 
     def fit(self, X: pd.DataFrame, y=None):
@@ -314,6 +380,10 @@ class ProductFeatures(TransformerMixin, BaseEstimator):
         ------
         KeyError
             If a name in ``columns`` is not a column of ``X``.
+
+        Notes
+        -----
+        Nothing is learned from the values, so this step cannot leak.
         """
         missing = [c for c in self.columns if c not in X.columns]
         if missing:
@@ -328,6 +398,10 @@ class ProductFeatures(TransformerMixin, BaseEstimator):
         -------
         list of str
             ``a^2`` for every column, then ``a*b`` for every pair.
+
+        Notes
+        -----
+        The order matches the columns appended by ``transform``.
         """
         cols = list(self.columns)
         return ([f"{a}^2" for a in cols]
@@ -345,6 +419,10 @@ class ProductFeatures(TransformerMixin, BaseEstimator):
         -------
         pd.DataFrame
             The input columns followed by the new ones.
+
+        Notes
+        -----
+        The index of ``X`` is kept, so the output aligns with the labels.
         """
         cols = list(self.columns)
         new = [X[a] * X[a] for a in cols] + [X[a] * X[b] for i, a in enumerate(cols) for b in cols[i + 1:]]
@@ -364,5 +442,9 @@ class ProductFeatures(TransformerMixin, BaseEstimator):
         -------
         np.ndarray of str
             Input names followed by the new names.
+
+        Notes
+        -----
+        Lets ``set_output(transform="pandas")`` name the new columns.
         """
         return np.asarray(list(self.feature_names_in_) + self._new_names(), dtype=object)

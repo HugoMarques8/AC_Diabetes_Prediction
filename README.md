@@ -2,7 +2,7 @@
 
 Project for **Aprendizagem Computacional / Machine Learning (2026/2027)**. We build and compare machine-learning pipelines that classify a person's diabetes risk as **Low, Moderate or High**, using only the classical classifiers taught in the course.
 
-> The report is `report/main.pdf`. This README explains how the code is organised, how to reproduce every result and figure, and the main decisions and results.
+> The report is `report/HugoMarquesAC2627.pdf`. This README explains how the code is organised, how to reproduce every result and figure, and the main decisions and results.
 
 ---
 
@@ -55,7 +55,7 @@ What the brief asks for, and where it is done:
 │   └── 05_performance.ipynb  per-class performance, error analysis, iterations, causality, hold-out test
 ├── results/                  saved results of every experiment (p3_*: feature-set grid; p4_*: tuning searches and tuned models; p5_*: per-class runs, iterations, hold-out test)
 ├── figures/                  every figure (PNG), including those in the report
-└── report/main.pdf           the report
+└── report/HugoMarquesAC2627.pdf  the report
 ```
 
 Notebook sections are numbered by phase (1.x in notebook 01, ..., 5.x in notebook 05); references such as "(3.4)" below point to those sections.
@@ -219,7 +219,7 @@ The non-obvious choices, with the reason for each (numbers in the reasons refer 
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
 | 5 · Performance and causality | ✅ per-class performance across runs, error analysis, iterations, causality and interpretation, hold-out evaluation, conclusions (`notebooks/05_performance.ipynb`) |
-| 6 · Report | ✅ LNCS report, 10 pages of text plus references (`report/main.pdf`) |
+| 6 · Report | ✅ LNCS report, 10 pages of text plus references (`report/HugoMarquesAC2627.pdf`) |
 | 7 · Clean-up and submission | 🔄 in progress: 7.1 code audit and clean-up, 7.2 final README done |
 
 ## Results

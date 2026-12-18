@@ -1,9 +1,8 @@
 # Diabetes Risk Prediction
 
-Project for **Aprendizagem Computacional / Machine Learning (2026/2027)**. We build and compare machine-learning pipelines that classify a person's diabetes risk as **Low, Moderate or High**. We use only the classical classifiers taught in the course.
+Project for **Aprendizagem Computacional / Machine Learning (2026/2027)**. We build and compare machine-learning pipelines that classify a person's diabetes risk as **Low, Moderate or High**, using only the classical classifiers taught in the course.
 
-> This README keeps track of the project: what it is, how to run it, the decisions we made and where we are.
-> The full phased plan with checklists is in [`PLAN.md`](PLAN.md). The original brief is [`Project_assignment_ML_2026_2027.pdf`](Project_assignment_ML_2026_2027.pdf).
+> The report is `report/main.pdf`. This README explains how the code is organised, how to reproduce every result and figure, and the main decisions and results.
 
 ---
 
@@ -13,172 +12,99 @@ Project for **Aprendizagem Computacional / Machine Learning (2026/2027)**. We bu
 |---|---|
 | **Task** | 3-class classification (Low / Moderate / High diabetes risk) |
 | **Dataset** | Synthetic Kaggle dataset [`mansiaggarwal88/diabetes-risk-prediction`](https://www.kaggle.com/datasets/mansiaggarwal88/diabetes-risk-prediction): 15,000 patients, 17 features |
-| **Deliverables** | PDF report (PT or EN) and the code |
-| **Report limits** | At most **10 pages**, single column. LaTeX with the Springer LNCS template is encouraged |
-| **Team** | Hugo Marques |
-| **Deadline** | **Friday, December 18, 2026** (we aim to submit on the 17th) |
-| **GenAI** | Any use **must be disclosed in the report and in the code** (see [GenAI use](#genai-use)) |
+| **Deliverables** | PDF report and the code |
+| **Author** | Hugo Marques |
+| **GenAI** | Any use must be disclosed in the report and in the code (see [GenAI use](#genai-use)) |
 
-What the brief requires (§3.1–3.5). The report should follow the same structure:
+What the brief asks for, and where it is done:
 
-1. **Dataset description.** Exploratory analysis before anything else.
-2. **Data partitioning.** Training, validation and test sets, so the performance estimate can be trusted.
-3. **Feature selection and reduction.**
-   - Selection: Kruskal-Wallis, ROC-AUC and correlation analysis.
-   - Reduction: PCA and LDA.
-   - Analyse the feature distributions and correlations.
-4. **Classification.** Only these classifiers:
-   - Minimum Distance
-   - Fisher LDA
-   - Bayes (**not** Naive Bayes)
-   - kNN
-   - SVM, linear and non-linear
-   - AdaBoost
-   - Random Forest
-   - Decision Tree
-5. **Performance assessment and causality analysis.**
-   - Metrics: sensitivity, specificity, precision, F1 and ROC-AUC.
-   - Repeat the runs and report mean ± std or median/IQR.
-   - Inspect the errors by hand and iterate.
-   - Show how the performance evolved.
+| Brief (§) | Topic | Notebook | Report section |
+|---|---|---|---|
+| 3.1 | Dataset description and exploratory analysis | `01_eda.ipynb` | 2 |
+| 3.2 | Training / validation / test partitioning | `02_partitioning.ipynb` | 3 |
+| 3.3 | Feature selection (Kruskal-Wallis, ROC-AUC, correlation) and reduction (PCA, LDA) | `03_features.ipynb` | 4 |
+| 3.4 | Classification: Minimum Distance, Fisher LDA, Bayes (not Naive), kNN, linear and non-linear SVM, AdaBoost, Random Forest, Decision Tree | `04_classification.ipynb` | 5 |
+| 3.5 | Performance (sensitivity, specificity, precision, F1, ROC-AUC over repeated runs), error analysis, iterations, causality, final test | `05_performance.ipynb` | 6 |
 
 ## Repository structure
 
 ```
 .
-├── README.md                 this file: project tracker
-├── PLAN.md                   phased plan, checklists and schedule
+├── README.md                 this file
 ├── requirements.txt          pinned Python dependencies
-├── .venv/                    local virtual environment (not submitted)
-├── Project_assignment_ML_2026_2027.pdf
 ├── data/
-│   ├── raw/                  Kaggle download (diabetes_risk.csv, generate_dataset.py)
+│   ├── raw/                  Kaggle download (not included: run src/download_data_set.py)
 │   └── splits/holdout.csv    rows of the fixed hold-out test set (row number + label)
 ├── src/
 │   ├── config.py             SEED, paths, split constants, target and class order, feature groups and levels
 │   ├── data.py               load_raw(): typed DataFrame (patient_id dropped); split_xy()
-│   ├── oracle.py             the generator's risk formula (read, never run): risk_score(), cut_points(), oracle_proba()
-│   ├── evaluate.py           metrics (compute_metrics, per_class_metrics, specificity) and protocol: repeated_cv() 5x10, repeated_cv_per_class(), summarise(), corrected_paired_ttest(), evaluate_holdout(), save_results()
-│   ├── plotting.py           plot style, class colours, categorical colours, figure sizes, savefig() to figures/*.png
 │   ├── split.py              make_holdout() / load_holdout(): the fixed stratified 20 % test set
 │   ├── preprocess.py         build_preprocessor() (17 features -> 20 columns), make_model_pipeline()
-│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter, ProductFeatures (fitted inside each fold)
+│   ├── features.py           kruskal_scores(), auc_scores(), SelectTopK, CorrelationFilter, ProductFeatures
 │   ├── classifiers.py        MinimumDistanceClassifier (Euclidean / Mahalanobis, written by hand), WeightedDecision
 │   ├── tuning.py             tune() (grid search over hyperparameters and feature set, then 50-split CV), nested_cv(), load_tuned()
+│   ├── evaluate.py           metrics (compute_metrics, per_class_metrics, specificity) and protocol: repeated_cv() 5x10, repeated_cv_per_class(), corrected_paired_ttest(), evaluate_holdout()
+│   ├── oracle.py             the generator's risk formula (read, never run): risk_score(), cut_points(), oracle_proba()
+│   ├── plotting.py           plot style, colours, figure sizes, savefig() to figures/*.png
 │   └── download_data_set.py  downloads the dataset if it is not there yet
 ├── notebooks/
-│   ├── 01_eda.ipynb          Phase 1: exploratory data analysis
-│   ├── 02_partitioning.ipynb Phase 2: hold-out split, preprocessing pipeline, evaluation framework
-│   ├── 03_features.ipynb     Phase 3: feature ranking, selection and reduction
-│   ├── 04_classification.ipynb Phase 4: tuning and comparison of the 9 classifiers
-│   └── 05_performance.ipynb  Phase 5: per-class performance, error analysis, iterations, causality, hold-out test
-├── results/                  per-split CV scores of every experiment (p3_*.csv: Phase 3 grid; p4_*.csv: Phase 4 searches, tuned models, nested checks)
-├── figures/                  figures for the report
-└── report/                   LaTeX report (LNCS)
-    ├── main.tex              report source (sections follow assignment §1–3.5)
-    ├── references.bib        bibliography
-    ├── build.sh              compiles main.pdf and prints the page count
-    └── llncs.cls, splncs04.bst  Springer LNCS class and bibliography style (from CTAN)
+│   ├── 01_eda.ipynb          exploratory data analysis
+│   ├── 02_partitioning.ipynb hold-out split, preprocessing pipeline, evaluation protocol
+│   ├── 03_features.ipynb     feature ranking, selection and reduction
+│   ├── 04_classification.ipynb tuning and comparison of the 9 classifiers
+│   └── 05_performance.ipynb  per-class performance, error analysis, iterations, causality, hold-out test
+├── results/                  saved results of every experiment (p3_*: feature-set grid; p4_*: tuning searches and tuned models; p5_*: per-class runs, iterations, hold-out test)
+├── figures/                  every figure (PNG), including those in the report
+└── report/main.pdf           the report
 ```
 
-Planned shared modules in `src/`:
-
-| File | Contents |
-|---|---|
-| `data.py` | (exists) loading |
-| `split.py` | (exists) the hold-out test split |
-| `preprocess.py` | (exists) the preprocessing pipeline (optional log transform and missing-value indicators) |
-| `features.py` | (exists) Kruskal-Wallis and ROC-AUC ranking, top-k selector, correlation filter, product features |
-| `classifiers.py` | (exists) hand-written Minimum Distance (Euclidean and Mahalanobis); `WeightedDecision` (class decision weights chosen by inner CV) |
-| `tuning.py` | (exists) tuning over hyperparameters and feature sets; nested-CV check |
-| `oracle.py` | (exists) the generator's risk formula as a reference "oracle": true class probabilities, used in the error analysis and interpretation |
-| `evaluate.py` | (exists) metrics, including specificity, and the repeated-CV protocol |
-
-Update the tree above as files are added.
+Notebook sections are numbered by phase (1.x in notebook 01, ..., 5.x in notebook 05); references such as "(3.4)" below point to those sections.
 
 ### Code conventions
 
-- **Every function has a NumPy-style docstring** with a summary of what it does, then **Parameters** (inputs), **Returns** (outputs), **Raises** (errors, if any) and **Notes** (assumptions, pitfalls, reasons). This also applies to functions defined in notebooks.
-- **Every notebook code cell starts with a header comment**: *What it does*, *Inputs*, *Outputs* (the variables created, figures saved and results printed) and *Notes*. Inline comments explain each block, and a short markdown cell above each code cell gives the context.
+- **Every function has a NumPy-style docstring** (summary, Parameters, Returns, Raises when it raises, Notes), including the functions defined in notebooks.
+- **Every notebook code cell starts with a header comment** (*What it does*, *Inputs*, *Outputs*, *Notes*), and a markdown cell above it gives the context.
 - Every file starts with a docstring that includes a GenAI disclosure line.
-- All constants (seed, paths, feature lists) come from `src/config.py`. Never hard-code them in a notebook.
-- Randomness always uses `SEED` (`random_state=SEED`, `np.random.default_rng(SEED)`).
+- All constants (seed, paths, feature lists) come from `src/config.py`.
+- Randomness always uses `SEED = 42` (`random_state=SEED`, `np.random.default_rng(SEED)`), so every run gives the same numbers.
 
 ---
 
 ## Setup
 
-**Requires Python 3.13** (also tested to install on 3.14). All dependencies are pinned in [`requirements.txt`](requirements.txt): numpy, pandas, scipy, scikit-learn, matplotlib, ipykernel, nbclient, nbformat and kagglehub.
+**Requires Python 3.13.** All dependencies are pinned in [`requirements.txt`](requirements.txt): numpy, pandas, scipy, scikit-learn, matplotlib, ipykernel, nbclient, nbformat and kagglehub.
 
-### 1. Create the virtual environment (one time)
-
-Run this from the project root:
+From the project root:
 
 ```bash
-python3 --version          # check that it is 3.13 or newer
-python3 -m venv .venv      # creates the environment in .venv/
-```
-
-### 2. Activate it (every new terminal)
-
-| Shell | Command |
-|---|---|
-| bash / zsh | `source .venv/bin/activate` |
-| fish | `source .venv/bin/activate.fish` |
-| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
-
-When the environment is active, the prompt shows `(.venv)` and `which python` points to `.venv/bin/python`. Run `deactivate` to leave it.
-
-### 3. Install the dependencies (one time, and again whenever `requirements.txt` changes)
-
-```bash
+python3 -m venv .venv                  # create the environment (one time)
+source .venv/bin/activate              # bash/zsh; fish: .venv/bin/activate.fish; PowerShell: .venv\Scripts\Activate.ps1
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4. Use it in notebooks (VS Code)
+To use the environment in VS Code or Jupyter, select `.venv` as the notebook kernel (`ipykernel` is already installed).
 
-1. Open a notebook in `notebooks/`.
-2. Click **Select Kernel → Python Environments** and choose `.venv`.
-
-`ipykernel` is already in the requirements, so nothing else is needed.
-
-### Notes
-
-- **Adding a package:** install it with `pip install <name>` inside the active environment. Then add it to `requirements.txt` with its exact version, which `pip freeze | grep -i <name>` shows.
-- **Rebuilding from scratch:** run `rm -rf .venv` and repeat steps 1–3.
-- **Submission:** `.venv/` is local and large. **Do not include it in the code you submit.** If you use git, add `.venv/` to `.gitignore`.
-
-## Usage
+## How to reproduce the results
 
 ### 1. Get the dataset
 
 ```bash
-python src/download_data_set.py           # downloads into data/raw/ only if no CSV is there yet
+python src/download_data_set.py           # downloads into data/raw/ (only if no CSV is there yet)
 python src/download_data_set.py --force   # download again and overwrite
 ```
 
-Then create the hold-out test split, once (it is also committed in `data/splits/holdout.csv`):
+The dataset is public, so no Kaggle credentials are needed. The hold-out split is already in `data/splits/holdout.csv`; `python -m src.split` recreates it only if the file is missing, and `load_holdout()` checks that its labels still match the data.
+
+### 2. Run the notebooks, in order
+
+Run each notebook top to bottom (**Run All**): `01_eda` → `02_partitioning` → `03_features` → `04_classification` → `05_performance`. Each one writes its figures to `figures/` (prefixes `eda_`, `split_`, `feat_`, `clf_`, `perf_`). To run one from the terminal instead:
 
 ```bash
-python -m src.split                        # does nothing if the split file already exists
+python -c "import nbformat, nbclient; p='notebooks/01_eda.ipynb'; nb=nbformat.read(p, 4); nbclient.NotebookClient(nb, record_timing=False, resources={'metadata': {'path': 'notebooks'}}).execute(); nbformat.write(nb, p)"
 ```
 
-The script works from any directory. Kaggle credentials are not needed, because the dataset is public.
-
-### 2. Run the analysis
-
-Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb` (figure `split_cv_spread.png`), then `03_features.ipynb` (figures `feat_*.png`), then `04_classification.ipynb` (figures `clf_*.png`), then `05_performance.ipynb` (figures `perf_*.png`).
-
-### 3. Build the report
-
-Needs a TeX Live installation (`pdflatex`, `bibtex`). From the project root:
-
-```bash
-bash report/build.sh   # writes report/main.pdf; prints the page count and where the references start (text limit 10 pages)
-```
-
-Figures are read from `figures/`, so run the notebooks first.
+**Saved results.** The expensive experiments save their per-split scores in `results/`, and a notebook reads those files instead of recomputing them. With the included `results/`, all five notebooks run in about **6 minutes** (01: 16 s, 02: 19 s, 03: 1.3 min, 04: 47 s, 05: 3.5 min). To recompute everything from scratch, delete the files in `results/` first; the feature-set grid (03), the tuning searches (04) and the bootstrap (05) then take **several hours** in total. Because all randomness is seeded, the recomputed numbers are the same.
 
 ---
 
@@ -215,9 +141,9 @@ Figures are read from `figures/`, so run the notebooks first.
 
 The cut-offs are the 60th and 85th percentiles. Every other feature has no direct effect on the label, though some are linked indirectly (for example stress → blood sugar, and activity → BMI). The random noise means no classifier can reach close to 100 %.
 
-How we use the generator: we draw conclusions from the data first, then use the generator to check our feature-selection and causality findings, and we cite it in the report.
+How we use the generator: we drew conclusions from the data first, then used the generator (read, never run) to check the feature-selection, error-analysis and causality findings.
 
-### EDA summary (draft for report §3.1)
+### EDA summary (notebook 01, report Sect. 2)
 
 1. 15,000 synthetic patients, 17 features (9 numeric, 5 nominal, 3 ordinal); values are not clinically realistic, so results describe this dataset only.
 2. Classes 60 / 25 / 15 % (4 : 1); "always Low" gets 60 % accuracy but macro-F1 0.25, so models are ranked by macro-F1 and macro ROC-AUC.
@@ -228,20 +154,16 @@ How we use the generator: we draw conclusions from the data first, then use the 
 7. No leakage; a two-split tree on blood sugar reaches macro-F1 0.69, and the Bayes-optimal ceiling is 0.747 (AUC 0.917), so models will differ by a few points.
 8. These conclusions match the generator script on 11 of 13 aspects (one partly, one missed: waist +5 cm for men).
 
-Candidate report figures: `eda_effect_sizes.png`, `eda_numeric_by_class.png`, `eda_correlation.png`, `eda_missingness.png` (optionally `eda_tree_depth.png`).
-
-### Feature selection summary (draft for report §3.3)
+### Feature selection summary (notebook 03, report Sect. 4)
 
 1. Kruskal-Wallis and per-feature ROC-AUC agree (ρ = 0.99): blood sugar and HbA1c dominate, 8 of 20 columns show no class difference, and the top 5 is identical in all 50 training folds.
 2. The correlation filter (|r| > 0.9) improves covariance conditioning tenfold but costs LDA/QDA 0.02 macro-F1, because HbA1c's part not shared with blood sugar is informative.
 3. PCA spreads the variance (95 % needs 17 components, Kaiser keeps 8); only 3 components separate the classes and PCA is never the best set.
 4. LDA's first direction holds 98.7 % of the class separation and matches the generator's risk score; LDA-2 is the best or tied-best set for 8 of 9 classifiers.
 5. 3–4 columns (blood sugar, HbA1c, age, BMI) reach the best score of most classifiers; removing useless columns helps kNN most (+0.074).
-6. Best so far: QDA on LDA-2, macro-F1 0.745 ± 0.009, ROC-AUC 0.916.
+6. Best of this phase: QDA on LDA-2, macro-F1 0.745 ± 0.009, ROC-AUC 0.916.
 
-Candidate report figures: `feat_perf_vs_k.png`, `feat_lda_projection.png`, `feat_ranking.png` (optionally `feat_pca_variance.png`).
-
-### Performance summary (draft for report §3.5)
+### Performance summary (notebook 05, report Sect. 6)
 
 1. Seven of nine tuned pipelines tie at macro-F1 ≈ 0.74–0.75 (ROC-AUC 0.89–0.92) in CV and on the test set; Fisher LDA and Minimum Distance are about 0.015 lower (significant in both). All test values lie within CV mean ± 2 std.
 2. Final model: Decision Tree on LDA-2 (depth 3), test macro-F1 0.743 [0.726–0.763], ROC-AUC 0.906; two cut points on one risk score (about FBS 172 / HbA1c 7.0 % and FBS 207 / HbA1c 7.7 %). Bayes (QDA) on LDA-2 when a risk ranking is needed (test ROC-AUC 0.913).
@@ -250,13 +172,11 @@ Candidate report figures: `feat_perf_vs_k.png`, `feat_lda_projection.png`, `feat
 5. Eleven logged iterations (log transform, missing indicators, LD1 only, products, decision weights) tie or are worse; none adopted. The decision that mattered over the project was the LDA-2 feature set.
 6. All models use the generator's five causes (FBS, HbA1c, age, BMI, family history); waist and blood pressure are associated proxies with no effect, stress and activity act only through BMI and FBS. Verifiable only because the data are synthetic; importance is predictive, not causal.
 
-Candidate report figures: `perf_per_class.png`, `perf_errors_ld1.png`, `perf_evolution.png`, `perf_drivers.png`, `perf_holdout.png` (optionally `perf_confusion.png`, `perf_causal_graph.png`, `perf_partial_dependence.png`).
-
 ---
 
 ## Decisions log
 
-Record every non-obvious choice here with the reason. This becomes the basis for the report's methodology section.
+The non-obvious choices, with the reason for each (numbers in the reasons refer to notebook sections).
 
 | Decision | Reason |
 |---|---|
@@ -269,7 +189,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | Rank models by **macro-F1 and macro ROC-AUC**, not accuracy | Always predicting "Low" already gets 60 % accuracy (macro-F1 0.25, AUC 0.50) |
 | No resampling (SMOTE or undersampling); try `class_weight="balanced"` instead | The imbalance is moderate (4 : 1), and resampling is not part of the course methods |
 | Keep the numeric outliers (no clipping or removal) | They are plausible tail values, and the most extreme patients are all High risk, so the tails carry information |
-| `log` of fasting blood sugar (and HbA1c) is a candidate transform, tested in Phase 3/4 | It removes most of the skew (FBS skew 0.85 → −0.03), which helps the Gaussian classifiers (LDA, Bayes) |
+| `log` of fasting blood sugar (and HbA1c) is a candidate transform, tested in 5.3 (no gain, not adopted) | It removes most of the skew (FBS skew 0.85 → −0.03), which helps the Gaussian classifiers (LDA, Bayes) |
 | Missing values: most-frequent imputation (`SimpleImputer`) inside the pipeline, no missing flags | 1.7: alcohol gaps depend on gender and age (MAR), smoking and income gaps are random (MCAR); no gap is linked to risk; dropping rows would lose 30 % of the data. Matches the generator |
 | Ordinal features (activity, alcohol, income): integer codes in their natural order. Nominal features (gender, diet, smoking, family history): one-hot with *k − 1* columns | Keeps the order in one column; one-hot avoids a fake order, and dropping one level avoids collinear columns that make the LDA and Bayes covariance matrices singular |
 | Drop `city` | No signal of its own (Cramér's V vs risk at noise level once stress or blood sugar is held fixed); it only encodes stress and income (1.6), as the generator confirms; it would cost 17 columns. Final encoding: **20 model columns** |
@@ -299,8 +219,8 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
 | 5 · Performance and causality | ✅ per-class performance across runs, error analysis, iterations, causality and interpretation, hold-out evaluation, conclusions (`notebooks/05_performance.ipynb`) |
-| 6 · Report | ✅ LNCS report, 10 pages of text plus references: introduction, dataset and EDA, partitioning, feature selection, classification, performance and causality, conclusions, GenAI use (`report/main.tex`); author placeholders on the title page to fill in |
-| 7 · Clean-up and submission | ⬜ |
+| 6 · Report | ✅ LNCS report, 10 pages of text plus references (`report/main.pdf`) |
+| 7 · Clean-up and submission | 🔄 in progress: 7.1 code audit and clean-up, 7.2 final README done |
 
 ## Results
 

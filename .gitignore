@@ -7,8 +7,5 @@ __pycache__/
 # Dataset: re-download with `python src/download_data_set.py`
 data/raw/
 
-# LaTeX build files
-report/*.aux
-report/*.log
-report/*.out
-report/*.synctex.gz
+# Report (LaTeX sources and PDF): kept out of the repository
+report/

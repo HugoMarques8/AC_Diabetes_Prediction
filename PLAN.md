@@ -111,10 +111,10 @@ Any use of GenAI has to be disclosed in **both the report and the code**, and th
 
 ## Phase 6 — Report (Thu 17 Dec)
 
-- [ ] LNCS template (`llncs.cls`, available from Springer or Overleaf), at most **10 pages**.
-- [ ] Structure following the assignment: Introduction/Background → Dataset & EDA → Partitioning → Feature Selection & Reduction → Classification → Performance & Causality → Conclusions → Use of GenAI → References (the WHO refs [1, 2] and scikit-learn).
-- [ ] Budget about 6–8 figures. Use tables for the metrics (mean ± std).
-- [ ] Every method described **in our own words**, including what its parameters change.
+- [x] LNCS template (`llncs.cls`, available from Springer or Overleaf), at most **10 pages**.
+- [x] Structure following the assignment: Introduction/Background → Dataset & EDA → Partitioning → Feature Selection & Reduction → Classification → Performance & Causality → Conclusions → Use of GenAI → References (the WHO refs [1, 2] and scikit-learn).
+- [x] Budget about 6–8 figures. Use tables for the metrics (mean ± std).
+- [x] Every method described **in our own words**, including what its parameters change.
 
 ## Phase 7 — Code clean-up and submission (Thu 17 Dec, deadline Fri 18)
 

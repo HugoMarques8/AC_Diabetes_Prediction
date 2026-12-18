@@ -75,6 +75,10 @@ What the brief requires (§3.1–3.5). The report should follow the same structu
 ├── results/                  per-split CV scores of every experiment (p3_*.csv: Phase 3 grid; p4_*.csv: Phase 4 searches, tuned models, nested checks)
 ├── figures/                  figures for the report
 └── report/                   LaTeX report (LNCS)
+    ├── main.tex              report source (sections follow assignment §1–3.5)
+    ├── references.bib        bibliography
+    ├── build.sh              compiles main.pdf and prints the page count
+    └── llncs.cls, splncs04.bst  Springer LNCS class and bibliography style (from CTAN)
 ```
 
 Planned shared modules in `src/`:
@@ -166,7 +170,15 @@ The script works from any directory. Kaggle credentials are not needed, because 
 
 Run the notebooks in order: `01_eda.ipynb` (figures `eda_*.png`), then `02_partitioning.ipynb` (figure `split_cv_spread.png`), then `03_features.ipynb` (figures `feat_*.png`), then `04_classification.ipynb` (figures `clf_*.png`), then `05_performance.ipynb` (figures `perf_*.png`).
 
-*To be completed as more notebooks are written.*
+### 3. Build the report
+
+Needs a TeX Live installation (`pdflatex`, `bibtex`). From the project root:
+
+```bash
+bash report/build.sh   # writes report/main.pdf; prints the page count and where the references start (text limit 10 pages)
+```
+
+Figures are read from `figures/`, so run the notebooks first.
 
 ---
 
@@ -288,7 +300,7 @@ Record every non-obvious choice here with the reason. This becomes the basis for
 | 3 · Feature selection and reduction | ✅ ranking (KW, ROC-AUC), correlation filter, PCA, LDA-2, 330-configuration grid, conclusions (`notebooks/03_features.ipynb`) |
 | 4 · Classification | ✅ tuning framework, Minimum Distance, LDA, Bayes (QDA), kNN, linear and RBF SVM, Decision Tree, Random Forest, AdaBoost, comparison of the nine (`notebooks/04_classification.ipynb`) |
 | 5 · Performance and causality | ✅ per-class performance across runs, error analysis, iterations, causality and interpretation, hold-out evaluation, conclusions (`notebooks/05_performance.ipynb`) |
-| 6 · Report | ⬜ |
+| 6 · Report | ✅ LNCS report, 10 pages of text plus references: introduction, dataset and EDA, partitioning, feature selection, classification, performance and causality, conclusions, GenAI use (`report/main.tex`); author placeholders on the title page to fill in |
 | 7 · Clean-up and submission | ⬜ |
 
 ## Results
@@ -359,6 +371,12 @@ The assignment requires disclosing any use of generative AI in **both the report
 | Claude (Anthropic), in Claude Code | Phase 5.4: generator causal graph (read from the script) and feature roles, LD1 weights and the tree's rule in feature terms, permutation importance of three models against the oracle, association vs causation table, partial dependence by hand; figures `perf_causal_graph.png`, `perf_drivers.png`, `perf_partial_dependence.png` | |
 | Claude (Anthropic), in Claude Code | Phase 5.5: single hold-out evaluation of the nine pipelines, oracle on the test set, test-set bootstrap with paired differences, CV vs test comparison, figure `perf_holdout.png`, README Results test columns | |
 | Claude (Anthropic), in Claude Code | Phase 5.6: final summary table (CV mean ± std and median [IQR], test with bootstrap intervals), Phase 5 conclusions, README performance summary draft | |
+| Claude (Anthropic), in Claude Code | Phase 6.1: report skeleton `report/main.tex` (LNCS, section page budget, title-page placeholders), `references.bib`, `build.sh`; LNCS class files downloaded from CTAN | |
+| Claude (Anthropic), in Claude Code | Phase 6.2: report draft of the Introduction and Dataset and Exploratory Analysis sections (text from the EDA summary, feature table, effect-size figure), numbers re-checked against the data | |
+| Claude (Anthropic), in Claude Code | Phase 6.3: report draft of the Data Partitioning and Evaluation Protocol and Feature Selection and Reduction sections (figures `feat_lda_projection.png`, `feat_perf_vs_k.png`); legend label of `feat_perf_vs_k.png` renamed to "oracle ceiling" in notebook 03 | |
+| Claude (Anthropic), in Claude Code | Phase 6.4: report draft of the Classification section (tuning protocol, each classifier and the effect of its parameters, results table, comparison; figure `clf_tree_depth.png`) | |
+| Claude (Anthropic), in Claude Code | Phase 6.5: report draft of the Performance Assessment and Causality Analysis section (per-class table of the final model, error analysis, iterations, causality, hold-out evaluation; figures `perf_errors_ld1.png`, `perf_evolution.png`); evolution-figure labels without notebook section numbers in notebook 05 | |
+| Claude (Anthropic), in Claude Code | Phase 6.6: report abstract, Conclusions and Use of Generative AI sections; fit to 10 pages of text (smaller run-in heading gaps, narrower figures, tighter wording); `build.sh` reports where the references start | |
 
 ## References
 
